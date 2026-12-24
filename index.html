@@ -786,8 +786,28 @@ var ORIGIN_ZIPS = {
   "宮崎県":["8800805","宮崎市"],"鹿児島県":["8920846","鹿児島市"],
   "沖縄県":["9000015","那覇市"]
 };
-/* 現在の差出地。初期値は従来どおり長崎県諫早市 */
-var currentOrigin = { pref: "長崎県", zip: "8540068" };
+/* 差出地はブラウザに記憶し、次に開いたときもその郵便番号から始める。
+   料金・航空搭載は県で決まるため、郵便番号と県をセットで保存する。
+   保存できない環境（プライベートモード等）では従来どおり長崎県諫早市 */
+var ORIGIN_STORAGE_KEY = "yuupack-calculator-origin";
+function loadSavedOrigin(){
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(ORIGIN_STORAGE_KEY) || "null");
+    if (!saved || !ORIGIN_ZIPS[saved.pref]) return null;
+    var zip = String(saved.zip || "").replace(/[^0-9]/g, "");
+    if (zip.length !== 7) return null;
+    return { pref: saved.pref, zip: zip };
+  } catch (e) { return null; }
+}
+function saveOrigin(){
+  try {
+    window.localStorage.setItem(ORIGIN_STORAGE_KEY, JSON.stringify({
+      pref: currentOrigin.pref, zip: currentOrigin.zip
+    }));
+  } catch (e) { /* 記憶できない環境ではそのまま使う */ }
+}
+/* 現在の差出地。記憶があればそれを、なければ従来どおり長崎県諫早市 */
+var currentOrigin = loadSavedOrigin() || { pref: "長崎県", zip: "8540068" };
 var FROM_ZIP = currentOrigin.zip; /* 公式リンク・日数取得の差出郵便番号 */
 /* 航空搭載地域：日本郵便公式「航空搭載地域早見表（ゆうパック）」の
    13地域マトリクス（2026-12-24確認）。行＝あて地、列＝引受地で
@@ -3132,6 +3152,7 @@ function setOrigin(pref, zipDigits, keepZipInput){
   currentOrigin.pref = pref;
   currentOrigin.zip = zipDigits;
   FROM_ZIP = zipDigits;
+  saveOrigin(); /* 次に開いたときもこの差出地から始める */
   var sel = document.getElementById("origin-pref");
   if (sel && sel.value !== pref) sel.value = pref;
   var zipInput = document.getElementById("origin-zip");
@@ -3154,6 +3175,7 @@ function setOrigin(pref, zipDigits, keepZipInput){
     sel.appendChild(og);
   });
   sel.value = currentOrigin.pref;
+  zipInput.value = currentOrigin.zip.slice(0,3) + "-" + currentOrigin.zip.slice(3);
   updateOriginTitle();
   sel.addEventListener("change", function(){
     var info = ORIGIN_ZIPS[sel.value];
