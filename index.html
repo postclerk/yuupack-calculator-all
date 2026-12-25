@@ -241,6 +241,14 @@
     background:var(--field);min-width:0;
   }
   .mail-tile .mt-name{font-size:13.5px;font-weight:800;color:var(--sub);line-height:1.4}
+  .mail-tile .mt-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  /* レターパックが航空搭載地域のとき、日数タイルに飛行機を点滅表示 */
+  .mail-plane{
+    width:24px;height:24px;flex:none;color:var(--accent);
+    transform:rotate(45deg);
+    animation:plane-blink .85s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce){.mail-plane{animation:none}}
   .mail-tile .mt-note{font-size:11.5px;font-weight:600;color:var(--sub);line-height:1.45;margin-top:2px}
   .mail-tile .mt-line{
     display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:4px;
@@ -867,6 +875,68 @@ function isAirRoute(originPref, destPref){
   var from = AIR_REGION_OF[originPref], to = AIR_REGION_OF[destPref];
   if (!from || !to || from === to) return false;
   return (AIR_MATRIX[to] || []).indexOf(from) !== -1;
+}
+/* レターパック等の航空搭載地域：日本郵便公式「航空搭載地域早見表
+   （郵便物・レターパック・ゆうメール）」（2026-12-25確認）。
+   ゆうパック用とは表が別で、行＝引受地、列＝あて地の13地域。
+   ここでは引受地地域 -> 航空搭載になるあて地地域の一覧で持つ。
+   注記で県が限られる区間（注4・5・7・8・9・10・11など）は
+   下の判定で県・郵便番号まで絞る。島しょ区間（注12）や
+   佐渡発（注6）など市区町村で決まる細部は対象外 */
+var MAIL_AIR_MATRIX = {
+  "hokkaido":["tohoku","kanto","tokyo","minami","shinetsu","hokuriku","tokai","kinki","chugoku","shikoku","kyushu","okinawa"],
+  "tohoku":["hokkaido","kanto","tokyo","minami","tokai","kinki","chugoku","shikoku","kyushu","okinawa"],
+  "kanto":["hokkaido","chugoku","shikoku","kyushu","okinawa"],
+  "tokyo":["hokkaido","tohoku","hokuriku","kinki","chugoku","shikoku","kyushu","okinawa"],
+  "minami":["hokkaido","chugoku","shikoku","kyushu","okinawa"],
+  "shinetsu":["hokkaido","tohoku","kyushu","okinawa"],
+  "hokuriku":["hokkaido","tohoku","kanto","tokyo","minami","kyushu","okinawa"],
+  "tokai":["hokkaido","tohoku","kyushu","okinawa"],
+  "kinki":["hokkaido","tohoku","kanto","tokyo","minami","shinetsu","kyushu","okinawa"],
+  "chugoku":["hokkaido","tohoku","kanto","tokyo","minami","shinetsu","okinawa"],
+  "shikoku":["hokkaido","tohoku","kanto","tokyo","minami","okinawa"],
+  "kyushu":["hokkaido","tohoku","kanto","tokyo","minami","shinetsu","hokuriku","tokai","kinki","okinawa"],
+  "okinawa":["hokkaido","tohoku","kanto","tokyo","minami","shinetsu","hokuriku","tokai","kinki","chugoku","shikoku","kyushu"]
+};
+function isMailAirRoute(originPref, destPref, destZip){
+  var from = AIR_REGION_OF[originPref], to = AIR_REGION_OF[destPref];
+  if (!from || !to || from === to) return false;
+  var zip = String(destZip || "").replace(/[^0-9]/g, "");
+  /* 注7：新潟県（佐渡市を除く）-> 鳥取県・島根県・広島県（73地域） */
+  if (originPref === "新潟県" && to === "chugoku") {
+    return destPref === "鳥取県" || destPref === "島根県" ||
+      (destPref === "広島県" && zip.indexOf("73") === 0);
+  }
+  /* 注10：東海 -> 山口県一部（75地域）のみ */
+  if (from === "tokai" && to === "chugoku") {
+    return destPref === "山口県" && zip.indexOf("75") === 0;
+  }
+  if ((MAIL_AIR_MATRIX[from] || []).indexOf(to) === -1) return false;
+  /* 注4：東北 -> 関東・東京・南関東は青森県発で
+     東京都・神奈川県・千葉県・埼玉県あてのみ */
+  if (from === "tohoku" &&
+      (to === "kanto" || to === "tokyo" || to === "minami")) {
+    return originPref === "青森県" &&
+      ["東京都","神奈川県","千葉県","埼玉県"].indexOf(destPref) !== -1;
+  }
+  /* 注5・注9：東京・信越・北陸 -> 東北は青森県あてのみ
+     （信越は長野県発のみ） */
+  if (to === "tohoku" &&
+      (from === "tokyo" || from === "shinetsu" || from === "hokuriku")) {
+    if (destPref !== "青森県") return false;
+    if (from === "shinetsu" && originPref !== "長野県") return false;
+  }
+  /* 注8・注11：近畿・中国 -> 信越は新潟県あてのみ
+     （中国は鳥取・島根・広島・山口県発のみ） */
+  if (to === "shinetsu" && (from === "kinki" || from === "chugoku")) {
+    if (destPref !== "新潟県") return false;
+    if (from === "chugoku" && originPref === "岡山県") return false;
+  }
+  /* 注3：青森・岩手・秋田・宮城県発 -> 北海道の一部（04地域）は陸送 */
+  if (from === "tohoku" && to === "hokkaido" &&
+      ["青森県","岩手県","秋田県","宮城県"].indexOf(originPref) !== -1 &&
+      zip.indexOf("04") === 0) return false;
+  return true;
 }
 /* 遅延情報の地域表記と差出県の対応（地域名で書かれた行の判定用） */
 var REGION_NAMES_OF = {
@@ -2393,8 +2463,9 @@ function addMailRow(){
   var head = el("div", "row-head");
   head.appendChild(el("span", "row-no", "No." + mailRowSeq));
   var result = el("div", "row-result");
-  /* 青い画面（日数検索）では航空搭載地域・飛行機は表示しない。
-     右上にレターパック・普通郵便の日数も出さない（下のタイルで表示する）。
+  /* 青い画面（日数検索）の右上にはレターパック・普通郵便の日数を
+     出さない（下のタイルで表示する。レターパックが航空搭載地域の
+     ときはタイル内に飛行機を点滅表示する）。
      右上は未判定・取得中などの状態表示だけにする */
   var headStatus = el("span", "price empty mail-head-status", "あて先未判定");
   result.appendChild(headStatus);
@@ -2934,9 +3005,24 @@ var MAIL_PRODUCTS = [
 function renderMailTiles(card, data){
   var tiles = card.querySelector(".mail-tiles");
   tiles.innerHTML = "";
+  /* レターパックの航空搭載は郵便物・レターパック用の早見表で判定し、
+     差出地（全国版の差出地選択）とあて先の組み合わせで決める */
+  var destPref = card.querySelector(".in-pref").value;
+  var destZip = card.querySelector(".in-zip").value.replace(/[^0-9]/g, "");
+  var mailAir = destPref
+    ? isMailAirRoute(currentOrigin.pref, destPref, destZip) : false;
   MAIL_PRODUCTS.forEach(function(prod){
     var tile = el("div", "mail-tile");
-    tile.appendChild(el("div", "mt-name", prod.name));
+    var tileHead = el("div", "mt-head");
+    tileHead.appendChild(el("div", "mt-name", prod.name));
+    if (prod.key === "letterpack" && mailAir) {
+      var plane = el("span", "mail-plane");
+      plane.setAttribute("aria-label", "航空搭載地域（レターパック）");
+      plane.title = "航空搭載地域（レターパック）";
+      plane.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" focusable="false"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
+      tileHead.appendChild(plane);
+    }
+    tile.appendChild(tileHead);
     var codes = data ? data[prod.key] : null;
     if (!codes) {
       var emptyLine = el("div", "mt-line");
@@ -3061,6 +3147,10 @@ function recalcMail(card){
     bd.innerHTML = "";
     bd.appendChild(document.createTextNode("あて先：" +
       ((zs && zs.type === "ok") ? zs.label : pref + (muni || "")) + "　"));
+    if (pref && isMailAirRoute(currentOrigin.pref, pref, zipDigits)) {
+      bd.appendChild(document.createTextNode(
+        "レターパックは航空搭載地域です（タイルの飛行機）。　"));
+    }
     bd.appendChild(document.createTextNode(
       "午前差出は12時まで／午後差出は17時まで。" +
       "普通郵便は土・日・祝日の配達がないため、該当する日は次の平日で表示しています。" +
