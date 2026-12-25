@@ -3095,18 +3095,7 @@ function setMode(mode){
   if (isMail && !mailInitialized) {
     mailInitialized = true;
     addRows(10, "mail");
-    /* ゆうパック画面で入れたあて先を、最初だけ引き継ぐ */
-    var yuCards = rowsEl.querySelectorAll(".row-card");
-    var mailCards = mailRowsEl.querySelectorAll(".row-card");
-    mailCards.forEach(function(mailCard, i){
-      if (!yuCards[i]) return;
-      var digits = yuCards[i].querySelector(".in-zip").value.replace(/[^0-9]/g, "");
-      if (digits.length !== 7) return;
-      mailCard.querySelector(".in-zip").value =
-        digits.slice(0,3) + "-" + digits.slice(3);
-      mailCard._zipState = { type: "searching", digits: digits };
-      lookupZip(mailCard, digits);
-    });
+    /* 日数検索はゆうパック画面の入力と連動させない */
   }
   recalcAll();
 }
