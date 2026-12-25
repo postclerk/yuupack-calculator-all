@@ -847,7 +847,15 @@ var AIR_MATRIX = {
   "kyushu":["hokkaido","tohoku","kanto","tokyo","minami","shinetsu","okinawa"],
   "okinawa":["hokkaido","tohoku","kanto","tokyo","minami","shinetsu","hokuriku","tokai","kinki","chugoku","shikoku","kyushu"]
 };
+/* 諫早（854-0068）差出の航空搭載地域は、公式13地域表の九州行
+   （東北一括・関東・東京・南関東・信越・東海も○）とは異なり、
+   実際の取扱いでは北海道・青森・秋田・岩手・山形・沖縄だけ。
+   2026-12-25に利用者（諫早の販売者）から指摘を受けてこの区間だけ上書きする */
+var ISAHAYA_AIR_PREFS = {"北海道":1,"青森県":1,"秋田県":1,"岩手県":1,"山形県":1,"沖縄県":1};
 function isAirRoute(originPref, destPref){
+  if (originPref === "長崎県" && currentOrigin && currentOrigin.zip === "8540068") {
+    return !!ISAHAYA_AIR_PREFS[destPref];
+  }
   var from = AIR_REGION_OF[originPref], to = AIR_REGION_OF[destPref];
   if (!from || !to || from === to) return false;
   return (AIR_MATRIX[to] || []).indexOf(from) !== -1;
