@@ -302,7 +302,7 @@
     .fields.cash-fields .f-cash-kind{grid-column:span 12}
     .fields.cash-fields .f-cash-express{grid-column:span 6}
     .fields.cash-fields .f-cash-date{grid-column:span 6}
-    .fields.cash-fields .f-cash-id{grid-column:span 12}
+    .fields.cash-fields .f-cash-envelope{grid-column:span 12}
   }
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
   /* 差出地（全国版）：都道府県＋郵便番号。現金書留・第４種は全国一律料金のため隠す */
@@ -2629,10 +2629,12 @@ function addMailRow(){
 /* ===== 現金書留画面の行 =====
    料金は日本郵便公式（2026-12-24確認）：
    現金書留料金は損害要償額1万円まで480円、1万円を超える分は
-   5,000円ごとに11円加算（上限50万円）。現金封筒代は計算に入れない。
+   5,000円ごとに11円加算（上限50万円）。
    基本料金は定形50gまで110円、定形外（規格内／規格外）は重量別。
    速達は250gまで300円・1kgまで400円・4kgまで690円、
-   配達日指定は平日42円・土日祝270円、本人限定受取は270円。 */
+   配達日指定は平日42円・土日祝270円。
+   現金封筒代（普通・大型とも21円、日本郵便公式「書留」で確認）は
+   「封筒代を含める」を選んだときだけ加算する（初期値は含めない）。 */
 var CASH_KINDS = {
   teikei:  { label: "定形", tiers: [[50, 110]] },
   kikinai: { label: "定形外（規格内）",
@@ -2707,8 +2709,8 @@ function addCashRow(){
     ["weekday", "平日指定（＋42円）"],
     ["holiday", "土日祝指定（＋270円）"]
   ]);
-  var idOpt = selectOf("in-cash-id", "本人限定受取", [
-    ["no", "なし"], ["yes", "あり（＋270円）"]
+  var envelopeOpt = selectOf("in-cash-envelope", "封筒代", [
+    ["no", "含めない"], ["yes", "含める（＋21円）"]
   ]);
 
   card.appendChild(fields);
@@ -2727,7 +2729,7 @@ function addCashRow(){
     if (n) amount.value = n.toLocaleString("ja-JP");
   });
   weight.addEventListener("input", function(){ recalc(card); });
-  [kind, express, dateOpt, idOpt].forEach(function(c){
+  [kind, express, dateOpt, envelopeOpt].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
   });
   return card;
@@ -2749,7 +2751,7 @@ function recalcCash(card){
   var weight = weightText ? Number(weightText) : 0;
   var express = card.querySelector(".in-cash-express").value === "yes";
   var dateOpt = card.querySelector(".in-cash-date").value;
-  var idOpt = card.querySelector(".in-cash-id").value === "yes";
+  var envelopeOpt = card.querySelector(".in-cash-envelope").value === "yes";
 
   var priceEl = card.querySelector(".price");
   var stampsEl = card.querySelector(".stamps");
@@ -2792,9 +2794,9 @@ function recalcCash(card){
   var registered = 480 + overUnits * 11;
   var expressFee = !express ? 0 : (weight <= 250 ? 300 : weight <= 1000 ? 400 : 690);
   var dateFee = dateOpt === "weekday" ? 42 : dateOpt === "holiday" ? 270 : 0;
-  var idFee = idOpt ? 270 : 0;
-  /* 現金封筒代は計算に入れない（郵便料金のみ） */
-  var total = base + registered + expressFee + dateFee + idFee;
+  /* 現金封筒代21円は「含める」を選んだときだけ加算（初期値は含めない） */
+  var envelopeFee = envelopeOpt ? 21 : 0;
+  var total = base + registered + expressFee + dateFee + envelopeFee;
 
   priceEl.className = "price";
   priceEl.textContent = yen(total);
@@ -2816,10 +2818,11 @@ function recalcCash(card){
   ];
   if (expressFee) parts.push("速達 " + yen(expressFee));
   if (dateFee) parts.push("配達日指定 " + yen(dateFee));
-  if (idFee) parts.push("本人限定受取 " + yen(idFee));
+  if (envelopeFee) parts.push("現金封筒代 " + yen(envelopeFee));
   bd.appendChild(document.createTextNode(parts.join("　＋　")));
   bd.appendChild(document.createElement("br"));
-  bd.appendChild(document.createTextNode("郵便料金（封筒代は含まない）　＝　"));
+  bd.appendChild(document.createTextNode(envelopeFee
+    ? "合計（封筒代を含む）　＝　" : "郵便料金（封筒代は含まない）　＝　"));
   bd.appendChild(el("b", null, yen(total)));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode(
@@ -4278,7 +4281,7 @@ function updateTotal(){
     stampsEl.textContent = "";
   }
   cap.textContent = currentMode === "cash"
-    ? "合計（封筒代は含まない）"
+    ? "合計（現金書留）"
     : currentMode === "seed" ? "合計（第４種郵便・種子等）"
     : "合計（持込割引適用後）";
   sumEl.style.display = "";
