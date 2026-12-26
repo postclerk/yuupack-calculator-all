@@ -146,7 +146,6 @@
   }
   body.mode-combo #delay-status{display:none !important}
   body.mode-combo .origin-control{display:none}
-  body.mode-combo #add-row{display:none}
   #app{display:none; max-width:1060px; margin:0 auto; padding:12px 16px 110px}
   /* タブ切り替えボタンがスクロールしても常時見えるよう、ヘッダーを上部に固定 */
   header.top{
@@ -375,16 +374,21 @@
 
   /* 切手の組み合わせタブ */
   .combo-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-  .combo-amount-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .combo-amount-row label{font-size:15px;font-weight:800}
-  .combo-amount-row input{min-height:48px;width:190px;padding:8px 12px;font-size:20px;font-weight:800;text-align:right;background:var(--field);border:1.5px solid var(--field-line);border-radius:10px;color:var(--ink)}
-  .combo-amount-row input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .fields.combo-fields .in-combo-amount{min-height:48px;font-size:20px;font-weight:800;text-align:right;color:var(--ink)}
   .combo-quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
   .combo-quick button{min-height:38px;padding:6px 13px;border-radius:999px;font-size:13.5px;font-weight:700;border:1.5px solid var(--field-line);background:var(--field);color:var(--ink)}
   .combo-quick button:hover,.combo-quick button:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
   .combo-note{margin:10px 0 0;color:var(--sub);font-size:13.5px;font-weight:600;line-height:1.55}
-  .combo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-  @media (max-width:760px){.combo-list{grid-template-columns:1fr}}
+  .fields.combo-fields{grid-template-columns:minmax(0,240px) minmax(0,1fr) minmax(0,110px)}
+  .fields.combo-fields .f-count{grid-column:3}
+  .combo-row .combo-list{margin-top:10px}
+  .combo-row .combo-list:empty{display:none}
+  .combo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
+  @media (max-width:760px){
+    .combo-list{grid-template-columns:1fr}
+    .fields.combo-fields{grid-template-columns:minmax(0,1fr) minmax(0,96px)}
+    .fields.combo-fields .f-count{grid-column:2}
+  }
   .combo-candidate{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);cursor:pointer;width:100%}
   .combo-candidate:hover{border-color:var(--accent)}
   .combo-candidate.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
@@ -580,11 +584,6 @@
   .field .in-count{text-align:center;font-size:18px;font-weight:800}
   .row-subtotal{font-size:15px;font-weight:800;color:var(--accent);white-space:nowrap}
   .row-subtotal:empty{display:none}
-  .combo-count-control{
-    margin-left:auto;display:flex;align-items:center;gap:6px;
-    font-size:15px;font-weight:800;white-space:nowrap;
-  }
-  .combo-amount-row .combo-count-control input{width:76px;text-align:center}
   #add-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #clear-all{
     flex:none;white-space:nowrap;
@@ -605,8 +604,6 @@
     #total-count{font-size:13.5px}
     #totalbar .cap{font-size:11.5px}
     #add-row,#clear-all{padding:8px 10px;font-size:13.5px}
-    .combo-count-control{margin-left:0}
-    .combo-amount-row .combo-count-control input{width:64px}
     #total-sum{font-size:23px}
     /* 切手の合計があるときは、件数の右に収まるよう
        ラベル行とボタン行に分ける（日数検索など無いときは従来どおり） */
@@ -655,7 +652,6 @@
     .fields.seed-fields .f-seed-id{grid-column:span 5}
     .fields.seed-fields .f-count{grid-column:span 3}
     .row-card,.mail-card{overflow-x:hidden}
-    .combo-amount-row input{width:min(190px,100%)}
   }
 </style>
 </head>
@@ -710,22 +706,9 @@
   <div id="seed-rows" hidden></div>
   <div id="combo-rows" hidden>
     <div class="combo-card">
-      <div class="combo-amount-row">
-        <label for="combo-amount">金額（1通分）</label>
-        <input id="combo-amount" type="text" inputmode="numeric" autocomplete="off"
-               placeholder="例：1430" aria-label="切手で払う金額（円）" />
-        <span style="font-weight:800">円</span>
-        <span class="combo-count-control">
-          <label for="combo-count">通数</label>
-          <input id="combo-count" type="text" inputmode="numeric" autocomplete="off"
-                 value="1" aria-label="通数（数字を直接入力）" />
-          <span>通</span>
-        </span>
-      </div>
       <div class="combo-quick" id="combo-quick" aria-label="よく使う金額"></div>
-      <p class="combo-note">現行の普通切手20額面（1円〜500円、120円は除く）で、金額ちょうどになる組み合わせの候補を出します。基本は最小枚数で、なるべく同じ金種を使う組み合わせです。候補を押すと選択され、下の合計バーに表示されます。複数通のときは、右端の「通数」に数字を直接入れてください（切手合計と合計金額が通数分になります）。</p>
+      <p class="combo-note">各行に金額（1通分）を入れると、現行の普通切手20額面（1円〜500円、120円は除く）で金額ちょうどになる組み合わせの候補が出ます。基本は最小枚数で、なるべく同じ金種を使う組み合わせです。候補を押すとその行で選択され、全行の通数分を合計して下の合計バーに表示されます。複数通のときは、各行の右端の「通数」に数字を直接入れてください。よく使う金額ボタンは、選んでいる行（未選択なら最初の空き行）に入ります。</p>
     </div>
-    <div class="combo-list" id="combo-list" aria-live="polite"></div>
   </div>
 </main>
 
@@ -2389,6 +2372,7 @@ var mailRowSeq = 0;
 var cashRowSeq = 0;
 var otherRowSeq = 0;
 var seedRowSeq = 0;
+var comboRowSeq = 0;
 /* yu（ゆうパック）/ mail（日数検索）/ cash（現金書留）/
    other（その他書留）/ seed（第４種郵便・種子等） */
 var currentMode = "yu";
@@ -2408,14 +2392,12 @@ function activeRowsEl(){
 function updateAddButton(){
   var btn = document.getElementById("add-row");
   btn.disabled = false;
-  /* どのタブも「＋10件追加」（切手の組み合わせはボタンなし）。
+  /* どのタブも「＋10件追加」。
      同じ条件の複数通は各行右端の通数で */
-  btn.hidden = currentMode === "combo";
+  btn.hidden = false;
   btn.textContent = "＋ 10件追加";
   var total = 0;
-  if (currentMode === "combo") {
-    total = comboState.count;
-  } else if (currentMode === "mail") {
+  if (currentMode === "mail") {
     total = activeRowsEl().querySelectorAll(".row-card").length;
   } else {
     activeRowsEl().querySelectorAll(".row-card").forEach(function(c){
@@ -2462,7 +2444,8 @@ function addRows(count, mode){
     var card = (mode === "mail") ? addMailRow()
       : (mode === "cash") ? addCashRow()
       : (mode === "other") ? addOtherRow()
-      : (mode === "seed") ? addSeedRow() : addRow();
+      : (mode === "seed") ? addSeedRow()
+      : (mode === "combo") ? addComboRow() : addRow();
     if (card && !first) first = card;
   }
   return first;
@@ -3681,6 +3664,7 @@ function setMode(mode){
   if (isCombo && !comboInitialized) {
     comboInitialized = true;
     initCombo();
+    addRows(10, "combo");
   }
   if (isMail && !mailInitialized) {
     mailInitialized = true;
@@ -4196,7 +4180,7 @@ function renderStamps(stampsEl, amount){
    5. 小さい金種中心（100円以下の額面だけ）
    6. 枚数は少し増える別案（最小枚数＋2枚で金種が少ないもの）
    同じ組み合わせは重複して出さない。 */
-var comboState = { amount: 0, candidates: [], selected: 0, count: 1 };
+var comboFocusCard = null; /* よく使う金額ボタンの入力先 */
 var comboCandidatesCache = {};
 function comboPartsFromCounts(denoms, counts){
   var parts = [];
@@ -4395,30 +4379,33 @@ function comboCandidates(amount){
   return list;
 }
 function comboSelectedTotals(){
-  var cand = comboState.candidates[comboState.selected];
-  if (!cand) return { totals: {}, count: 0, amount: 0 };
-  var totals = {};
-  cand.combo.parts.forEach(function(p){
-    totals[p.denom] = p.count * comboState.count;
+  var totals = {}, count = 0, amount = 0, entered = 0, enteredRows = 0;
+  comboRowsEl.querySelectorAll(".row-card").forEach(function(card){
+    var state = card._combo;
+    if (!state || !state.amount) return;
+    var cand = state.candidates[state.selected];
+    if (!cand) return;
+    var n = rowCountOf(card);
+    entered += n; enteredRows++;
+    amount += state.amount * n;
+    count += cand.combo.count * n;
+    cand.combo.parts.forEach(function(p){
+      totals[p.denom] = (totals[p.denom] || 0) + p.count * n;
+    });
   });
-  return { totals: totals, count: cand.combo.count * comboState.count,
-           amount: comboState.amount * comboState.count };
+  return { totals: totals, count: count, amount: amount,
+           entered: entered, enteredRows: enteredRows };
 }
-function renderCombo(){
-  var listEl = document.getElementById("combo-list");
-  if (!listEl) return;
+function renderComboRow(card){
+  var listEl = card.querySelector(".combo-list");
+  var state = card._combo;
   listEl.innerHTML = "";
-  window.__comboSelected = comboSelectedTotals();
-  if (!comboState.amount) {
-    listEl.appendChild(el("div", "combo-empty",
-      "金額を入力すると、切手の組み合わせ候補が出ます。"));
-    return;
-  }
-  comboState.candidates.forEach(function(cand, idx){
+  if (!state.amount) return;
+  state.candidates.forEach(function(cand, idx){
     var btn = el("button", "combo-candidate" +
-      (idx === comboState.selected ? " selected" : ""));
+      (idx === state.selected ? " selected" : ""));
     btn.type = "button";
-    btn.setAttribute("aria-pressed", String(idx === comboState.selected));
+    btn.setAttribute("aria-pressed", String(idx === state.selected));
     btn.appendChild(el("div", "cc-label",
       (idx + 1) + "．" + cand.label));
     btn.appendChild(el("div", "cc-parts",
@@ -4428,56 +4415,101 @@ function renderCombo(){
     btn.appendChild(el("div", "cc-meta",
       "計" + cand.combo.count + "枚・" + cand.combo.distinct + "種類"));
     btn.addEventListener("click", function(){
-      comboState.selected = idx;
-      renderCombo();
+      state.selected = idx;
+      renderComboRow(card);
       updateTotal();
     });
     listEl.appendChild(btn);
   });
 }
+function addComboRow(){
+  comboRowSeq++;
+  var card = el("section", "row-card combo-row");
+  card.dataset.mode = "combo";
+  card._combo = { amount: 0, candidates: [], selected: 0 };
+
+  var head = el("div", "row-head");
+  head.appendChild(el("span", "row-no", "No." + comboRowSeq));
+  var result = el("div", "row-result");
+  result.appendChild(el("span", "row-subtotal"));
+  head.appendChild(result);
+  var del = el("button", "del", "✕");
+  del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
+  del.addEventListener("click", function(){
+    if (comboFocusCard === card) comboFocusCard = null;
+    card.remove();
+    if (!comboRowsEl.querySelector(".row-card")) addRows(1, "combo");
+    renumber(comboRowsEl); recalcAll(); updateAddButton();
+  });
+  head.appendChild(del);
+  card.appendChild(head);
+
+  var fields = el("div", "fields combo-fields");
+  function field(cls, labelText, control){
+    var f = el("div", "field " + cls);
+    var id = "cb" + comboRowSeq + "-" + cls;
+    control.id = id;
+    var lab = el("label", null, labelText); lab.htmlFor = id;
+    f.appendChild(lab); f.appendChild(control);
+    fields.appendChild(f);
+    return control;
+  }
+  var amount = el("input"); amount.className = "in-combo-amount";
+  amount.type = "text"; amount.inputMode = "numeric";
+  amount.placeholder = "例）1430";
+  amount.autocomplete = "off";
+  amount.setAttribute("aria-label", "切手で払う金額（1通分・円）");
+  field("f-combo-amount", "金額（1通分・円）", amount);
+  addCountField(card, field);
+  card.appendChild(fields);
+
+  var list = el("div", "combo-list");
+  list.setAttribute("aria-live", "polite");
+  card.appendChild(list);
+  comboRowsEl.appendChild(card);
+
+  amount.addEventListener("focus", function(){ comboFocusCard = card; });
+  var comboTimer = null;
+  amount.addEventListener("input", function(){
+    comboFocusCard = card;
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(function(){
+      var digits = amount.value.replace(/[０-９]/g, function(c){
+        return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+      }).replace(/[^0-9]/g, "");
+      var value = digits ? Number(digits) : 0;
+      if (value > 100000) value = 100000;
+      card._combo.amount = value;
+      card._combo.candidates = value ? comboCandidates(value) : [];
+      card._combo.selected = 0;
+      renderComboRow(card);
+      updateTotal(); updateAddButton();
+    }, 120);
+  });
+  return card;
+}
 function initCombo(){
-  var input = document.getElementById("combo-amount");
   var quick = document.getElementById("combo-quick");
   [85, 110, 140, 180, 210, 270, 430, 600].forEach(function(v){
     var b = el("button", null, v + "円");
     b.type = "button";
     b.addEventListener("click", function(){
+      var card = (comboFocusCard && document.contains(comboFocusCard))
+        ? comboFocusCard : null;
+      if (!card) {
+        comboRowsEl.querySelectorAll(".row-card").forEach(function(c){
+          if (!card && !c._combo.amount) card = c;
+        });
+      }
+      if (!card) card = comboRowsEl.querySelector(".row-card");
+      if (!card) return;
+      var input = card.querySelector(".in-combo-amount");
       input.value = String(v);
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.focus();
     });
     quick.appendChild(b);
   });
-  var comboTimer = null;
-  input.addEventListener("input", function(){
-    clearTimeout(comboTimer);
-    comboTimer = setTimeout(function(){
-      var digits = input.value.replace(/[０-９]/g, function(c){
-        return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
-      }).replace(/[^0-9]/g, "");
-      var amount = digits ? Number(digits) : 0;
-      if (amount > 100000) amount = 100000;
-      comboState.amount = amount;
-      comboState.candidates = amount ? comboCandidates(amount) : [];
-      comboState.selected = 0;
-      renderCombo();
-      updateTotal();
-    }, 120);
-  });
-  var countInput = document.getElementById("combo-count");
-  if (countInput) {
-    countInput.addEventListener("focus", function(){ countInput.select(); });
-    countInput.addEventListener("input", function(){
-      var n = parseCountInput(countInput);
-      if (n != null && n > 999) { n = 999; countInput.value = "999"; }
-      comboState.count = (n == null || n < 1) ? 1 : n;
-      renderCombo(); updateTotal(); updateAddButton();
-    });
-    countInput.addEventListener("change", function(){
-      countInput.value = String(comboState.count);
-    });
-  }
-  renderCombo();
 }
 
 function recalc(card){
@@ -4485,6 +4517,7 @@ function recalc(card){
   if (card.dataset && card.dataset.mode === "cash") { recalcCash(card); return; }
   if (card.dataset && card.dataset.mode === "other") { recalcOther(card); return; }
   if (card.dataset && card.dataset.mode === "seed") { recalcSeed(card); return; }
+  if (card.dataset && card.dataset.mode === "combo") { return; }
   recalcYu(card);
 }
 function recalcYu(card){
@@ -4659,9 +4692,19 @@ function updateTotal(){
   var stampsEl = document.getElementById("total-stamps");
   if (currentMode === "combo") {
     var sel = comboSelectedTotals();
+    window.__comboSelected = sel;
+    comboRowsEl.querySelectorAll(".row-card").forEach(function(c){
+      var sub = c.querySelector(".row-subtotal");
+      var n = rowCountOf(c);
+      if (sub) {
+        sub.textContent = (c._combo && c._combo.amount)
+          ? yen(c._combo.amount) + (n > 1 ? "×" + n + "通＝" +
+              yen(c._combo.amount * n) : "") : "";
+      }
+    });
     document.getElementById("total-count").textContent =
-      comboState.count + "通" + (comboState.candidates.length
-        ? "・候補" + comboState.candidates.length + "種類" : "");
+      sel.entered + "通" + (sel.enteredRows
+        ? "・" + sel.enteredRows + "件入力" : "");
     if (sel.count > 0) {
       stampsEl.innerHTML = "";
       stampsEl.appendChild(document.createTextNode("切手合計："));
@@ -4677,10 +4720,9 @@ function updateTotal(){
     } else {
       stampsEl.textContent = "";
     }
-    cap.textContent = "切手の組み合わせ（選択中" +
-      (comboState.count > 1 ? "・" + comboState.count + "通分" : "") + "）";
+    cap.textContent = "切手の組み合わせ（選択中・全行合計）";
     sumEl.style.display = "";
-    sumEl.textContent = yen(comboState.amount * comboState.count);
+    sumEl.textContent = yen(sel.amount);
     return;
   }
   if (currentMode === "mail") {
@@ -4751,31 +4793,31 @@ function recalcAll(){
   cashRowsEl.querySelectorAll(".row-card").forEach(recalc);
   otherRowsEl.querySelectorAll(".row-card").forEach(recalc);
   seedRowsEl.querySelectorAll(".row-card").forEach(recalc);
+  comboRowsEl.querySelectorAll(".row-card").forEach(recalc);
   renumber(); renumber(mailRowsEl); renumber(cashRowsEl);
-  renumber(otherRowsEl); renumber(seedRowsEl);
+  renumber(otherRowsEl); renumber(seedRowsEl); renumber(comboRowsEl);
   updateTotal(); updateAddButton();
   updateDelayStatusSummary(); /* 該当あり／該当なしの件数をツールバーへ */
 }
 
 document.getElementById("add-row").addEventListener("click", function(){
-  if (currentMode === "combo") return;
   /* どのタブも10件追加 */
   var card = addRows(10, currentMode);
   if (!card) return;
   renumber(activeRowsEl()); recalcAll(); updateAddButton();
-  var firstInput = card.querySelector(".in-zip, .in-amount, .in-other-type, .in-seed-weight");
+  var firstInput = card.querySelector(
+    ".in-zip, .in-amount, .in-other-type, .in-seed-weight, .in-combo-amount");
   if (firstInput) firstInput.focus();
 });
 document.getElementById("clear-all").addEventListener("click", function(){
   if (currentMode === "combo") {
-    var comboInput = document.getElementById("combo-amount");
-    comboInput.value = "";
-    comboState.count = 1;
-    var comboCountInput = document.getElementById("combo-count");
-    if (comboCountInput) comboCountInput.value = "1";
-    comboInput.dispatchEvent(new Event("input", { bubbles: true }));
-    updateAddButton();
-    comboInput.focus();
+    comboRowsEl.querySelectorAll(".row-card").forEach(function(c){ c.remove(); });
+    comboRowSeq = 0; comboFocusCard = null;
+    var firstCombo = addRows(10, "combo");
+    recalcAll();
+    var comboInput = firstCombo &&
+      firstCombo.querySelector(".in-combo-amount");
+    if (comboInput) comboInput.focus();
     return;
   }
   if (currentMode === "mail") {
@@ -4820,7 +4862,7 @@ setInterval(function(){
 #calc-tenkey .calc-tenkey-sub{font-size:16px;background:#f6f6f6}
 input.calc-tenkey-active{outline:3px solid #e67e22!important;outline-offset:1px;background:#fff8e1!important}
 #calc-tenkey-toggle{min-height:40px;padding:7px 14px;border-radius:10px;border:1.5px solid #999;background:#fff;font-weight:bold;cursor:pointer}
-body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc-tenkey-mode .origin-control input,body.calc-tenkey-mode .origin-control select,body.calc-tenkey-mode .combo-amount-row input{min-height:48px;font-size:16px}
+body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc-tenkey-mode .origin-control input,body.calc-tenkey-mode .origin-control select,body.calc-tenkey-mode .fields.combo-fields input{min-height:48px;font-size:16px}
 @media(max-width:700px){#calc-tenkey{right:8px;left:8px;bottom:150px;width:auto}}
 @media print{#calc-tenkey,#calc-tenkey-toggle{display:none!important}}
 </style>
@@ -4832,7 +4874,7 @@ body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc
   var tablet=false;
   try{tablet=localStorage.getItem(KEY)==='tablet'}catch(e){}
   var target=null,fresh=false,el=null;
-  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,#combo-amount,#combo-count,.in-count,.in-cash-weight,.in-other-weight,.in-seed-weight';
+  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,.in-combo-amount,.in-count,.in-cash-weight,.in-other-weight,.in-seed-weight';
   function kindOf(t){
     if(t.id==='origin-zip'||t.classList.contains('in-zip'))return 'zip';
     if(/weight/.test(t.className))return 'weight';
@@ -4840,8 +4882,8 @@ body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc
   }
   function labelOf(t){
     if(t.id==='origin-zip')return '差出郵便番号';
-    if(t.id==='combo-amount')return '金額（1通分）';
-    if(t.id==='combo-count'||t.classList.contains('in-count'))return '通数';
+    if(t.classList.contains('in-combo-amount'))return '金額（1通分）';
+    if(t.classList.contains('in-count'))return '通数';
     var f=t.closest?t.closest('.field'):null;
     var lab=f?f.querySelector('label'):null;
     return lab?lab.textContent.trim():'数字入力';
