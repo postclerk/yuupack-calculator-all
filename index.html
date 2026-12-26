@@ -127,6 +127,12 @@
     body.mode-cash{--accent:#d9a05b;--accent-ink:#241304}
   }
   body.mode-cash #delay-status{display:none !important}
+  /* その他書留画面は青緑色（現金書留の茶色と区別する） */
+  body.mode-other{--accent:#006d77;--accent-ink:#ffffff}
+  @media (prefers-color-scheme: dark){
+    body.mode-other{--accent:#6fd3dc;--accent-ink:#04282c}
+  }
+  body.mode-other #delay-status{display:none !important}
   /* 第４種郵便（種子等）画面は緑色（植物のイメージ） */
   body.mode-seed{--accent:#2e7d32;--accent-ink:#ffffff}
   @media (prefers-color-scheme: dark){
@@ -277,11 +283,17 @@
     grid-template-columns:minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,.9fr)
       minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.15fr);
   }
-  .cash-card .cash-error,.seed-card .seed-error{
+  /* その他書留画面：種類・損害要償額・区分・重さ・オプション */
+  .fields.other-fields{
+    grid-template-columns:minmax(0,1.25fr) minmax(0,1.45fr) minmax(0,1.45fr)
+      minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.2fr);
+  }
+  .cash-card .cash-error,.other-card .other-error,.seed-card .seed-error{
     margin-top:7px;font-size:14.5px;font-weight:800;color:var(--accent);
     line-height:1.5;display:none;
   }
-  .cash-card .cash-error.show,.seed-card .seed-error.show{display:block}
+  .cash-card .cash-error.show,.other-card .other-error.show,
+  .seed-card .seed-error.show{display:block}
   /* 第４種郵便（種子等）画面：重さ・記録/書留・損害要償額・速達・本人限定 */
   .fields.seed-fields{
     grid-template-columns:minmax(0,.95fr) minmax(0,1.55fr) minmax(0,1.45fr)
@@ -296,6 +308,15 @@
     .fields.seed-fields .f-seed-id{grid-column:span 6}
   }
   @media (max-width:760px){
+    .fields.other-fields{grid-template-columns:repeat(12,1fr)}
+    .fields.other-fields .f-other-type{grid-column:span 6}
+    .fields.other-fields .f-other-amount{grid-column:span 6}
+    .fields.other-fields .f-other-kind{grid-column:span 7}
+    .fields.other-fields .f-other-weight{grid-column:span 5}
+    .fields.other-fields .f-other-express{grid-column:span 6}
+    .fields.other-fields .f-other-date{grid-column:span 6}
+  }
+  @media (max-width:760px){
     .fields.cash-fields{grid-template-columns:repeat(12,1fr)}
     .fields.cash-fields .f-amount{grid-column:span 7}
     .fields.cash-fields .f-cash-weight{grid-column:span 5}
@@ -305,7 +326,7 @@
     .fields.cash-fields .f-cash-envelope{grid-column:span 12}
   }
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
-  /* 差出地（全国版）：都道府県＋郵便番号。現金書留・第４種は全国一律料金のため隠す */
+  /* 差出地（全国版）：都道府県＋郵便番号。現金書留・その他書留・第４種は全国一律料金のため隠す */
   .origin-control{
     display:flex;align-items:center;gap:7px;flex-wrap:wrap;
     background:var(--card);border:1.5px solid var(--field-line);
@@ -322,7 +343,8 @@
     outline:2px solid var(--accent);outline-offset:1px;border-color:transparent;
   }
   .origin-note{font-size:12.5px;font-weight:600;color:var(--sub);line-height:1.45}
-  body.mode-cash .origin-control,body.mode-seed .origin-control{display:none}
+  body.mode-cash .origin-control,body.mode-other .origin-control,
+  body.mode-seed .origin-control{display:none}
   @media (max-width:760px){
     .origin-control{flex:1 1 100%;gap:5px;padding:7px 9px}
     .origin-control label{font-size:12.5px}
@@ -594,7 +616,7 @@
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     </div>
     <h1>ゆうパック料金計算表（全国版）</h1>
-    <p>差出地（全国47都道府県）を選んで、ゆうパック料金と<br>郵便物・レターパックのお届け日数、現金書留と第４種郵便（種子等）の料金を調べます。</p>
+    <p>差出地（全国47都道府県）を選んで、ゆうパック料金と<br>郵便物・レターパックのお届け日数、現金書留・その他書留と第４種郵便（種子等）の料金を調べます。</p>
     <label class="sr-only" for="username">ユーザー名</label>
     <input class="sr-only" id="username" name="username" type="text" autocomplete="username" value="yuupack" tabindex="-1" aria-hidden="true" />
     <label for="pw">パスワード</label>
@@ -610,6 +632,7 @@
     <nav class="mode-switch" aria-label="画面の切り替え">
       <button type="button" id="mode-yu" class="active" aria-pressed="true">ゆうパック</button>
       <button type="button" id="mode-cash" aria-pressed="false">現金書留</button>
+      <button type="button" id="mode-other" aria-pressed="false">その他書留</button>
       <button type="button" id="mode-seed" aria-pressed="false">第４種郵便</button>
       <button type="button" id="mode-combo" aria-pressed="false">切手の組み合わせ</button>
       <button type="button" id="mode-mail" aria-pressed="false">日数検索</button>
@@ -632,6 +655,7 @@
   <div id="rows"></div>
   <div id="mail-rows" hidden></div>
   <div id="cash-rows" hidden></div>
+  <div id="other-rows" hidden></div>
   <div id="seed-rows" hidden></div>
   <div id="combo-rows" hidden>
     <div class="combo-card">
@@ -2300,21 +2324,26 @@ document.getElementById("gate-form").addEventListener("submit", function(ev){
 var rowsEl = document.getElementById("rows");
 var mailRowsEl = document.getElementById("mail-rows");
 var cashRowsEl = document.getElementById("cash-rows");
+var otherRowsEl = document.getElementById("other-rows");
 var seedRowsEl = document.getElementById("seed-rows");
 var comboRowsEl = document.getElementById("combo-rows");
 var rowSeq = 0;
 var mailRowSeq = 0;
 var cashRowSeq = 0;
+var otherRowSeq = 0;
 var seedRowSeq = 0;
-/* yu（ゆうパック）/ mail（日数検索）/ cash（現金書留）/ seed（第４種郵便・種子等） */
+/* yu（ゆうパック）/ mail（日数検索）/ cash（現金書留）/
+   other（その他書留）/ seed（第４種郵便・種子等） */
 var currentMode = "yu";
 var mailInitialized = false;
 var cashInitialized = false;
+var otherInitialized = false;
 var seedInitialized = false;
 var comboInitialized = false;
 function activeRowsEl(){
   if (currentMode === "mail") return mailRowsEl;
   if (currentMode === "cash") return cashRowsEl;
+  if (currentMode === "other") return otherRowsEl;
   if (currentMode === "seed") return seedRowsEl;
   if (currentMode === "combo") return comboRowsEl;
   return rowsEl;
@@ -2331,6 +2360,7 @@ function addRows(count, mode){
   for (var i = 0; i < count; i++) {
     var card = (mode === "mail") ? addMailRow()
       : (mode === "cash") ? addCashRow()
+      : (mode === "other") ? addOtherRow()
       : (mode === "seed") ? addSeedRow() : addRow();
     if (card && !first) first = card;
   }
@@ -2808,18 +2838,18 @@ function recalcCash(card){
     "送る金額（損害要償額）：" + yen(amount)));
   bd.appendChild(document.createElement("br"));
   var parts = [
-    "基本料金（" + kindInfo.label + "・" +
+    "基本料（" + kindInfo.label + "・" +
       (tier[0] >= 1000 ? (tier[0] / 1000) + "kg" : tier[0] + "g") +
       "まで） " + yen(base),
-    "現金書留料金 " + yen(registered) +
+    "書留料（現金書留） " + yen(registered) +
       (overUnits
         ? "（1万円まで480円＋5,000円ごとに11円×" + overUnits + "）"
         : "（損害要償額1万円まで）")
   ];
-  if (expressFee) parts.push("速達 " + yen(expressFee));
-  if (dateFee) parts.push("配達日指定 " + yen(dateFee));
+  if (expressFee) parts.push("速達料 " + yen(expressFee));
+  if (dateFee) parts.push("配達日指定料 " + yen(dateFee));
   if (envelopeFee) parts.push("現金封筒代 " + yen(envelopeFee));
-  bd.appendChild(document.createTextNode(parts.join("　＋　")));
+  bd.appendChild(document.createTextNode("料金内訳：" + parts.join("　＋　")));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode(envelopeFee
     ? "合計（封筒代を含む）　＝　" : "郵便料金（封筒代は含まない）　＝　"));
@@ -2829,6 +2859,234 @@ function recalcCash(card){
     "損害要償額は、内容とする現金の額を超えて申し出ることはできません（上限50万円）。　"));
   var a = el("a", null, "日本郵便公式「書留」↗");
   a.href = "https://www.post.japanpost.jp/service/send/domestic/option/kakitome";
+  a.target = "_blank"; a.rel = "noopener";
+  bd.appendChild(a);
+
+  card.dataset.price = String(total);
+  card.dataset.stampPrice = String(total);
+  updateTotal();
+}
+
+/* ===== その他書留画面の行 =====
+   料金は日本郵便公式（2026-12-26確認）：
+   簡易書留は基本料金に350円加算（損害要償額5万円まで）、
+   特定記録は基本料金に210円加算、
+   一般書留は基本料金に480円加算（損害要償額10万円まで）、
+   10万円を超える分は5万円ごとに23円加算（上限500万円）。
+   配達証明は一般書留とした郵便物に限り、差出時に350円加算する。
+   基本料金・速達・配達日指定は現金書留と同じ。 */
+function addOtherRow(){
+  otherRowSeq++;
+  var card = el("section", "row-card other-card");
+  card.dataset.mode = "other";
+
+  var head = el("div", "row-head");
+  head.appendChild(el("span", "row-no", "No." + otherRowSeq));
+  var result = el("div", "row-result");
+  var price = el("span", "price empty", "重さ未入力");
+  var priceWrap = el("span", "price-wrap");
+  var stamps = el("span", "stamps");
+  priceWrap.appendChild(price); priceWrap.appendChild(stamps);
+  result.appendChild(priceWrap);
+  head.appendChild(result);
+  var del = el("button", "del", "✕");
+  del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
+  del.addEventListener("click", function(){
+    card.remove(); renumber(otherRowsEl); recalcAll(); updateAddButton();
+  });
+  head.appendChild(del);
+  card.appendChild(head);
+
+  var fields = el("div", "fields other-fields");
+  function field(cls, labelText, control){
+    var f = el("div", "field " + cls);
+    var id = "o" + otherRowSeq + "-" + cls;
+    control.id = id;
+    var lab = el("label", null, labelText); lab.htmlFor = id;
+    f.appendChild(lab); f.appendChild(control);
+    fields.appendChild(f);
+    return control;
+  }
+  function selectOf(cls, labelText, options){
+    var sel = el("select"); sel.className = cls;
+    options.forEach(function(v){
+      var op = el("option", null, v[1]); op.value = v[0]; sel.appendChild(op);
+    });
+    field("f-" + cls.replace(/^in-/, ""), labelText, sel);
+    return sel;
+  }
+  var type = selectOf("in-other-type", "種類", [
+    ["kan", "簡易書留（＋350円）"],
+    ["tokutei", "特定記録（＋210円）"],
+    ["ippan", "一般書留（＋480円〜）"],
+    ["haitatsu", "配達証明（一般書留＋350円）"]
+  ]);
+
+  var amount = el("input"); amount.className = "in-other-amount";
+  amount.type = "text"; amount.inputMode = "numeric";
+  amount.placeholder = "不要";
+  amount.autocomplete = "off";
+  field("f-other-amount", "損害要償額（一般書留・配達証明のみ・円）", amount);
+
+  var kind = selectOf("in-other-kind", "区分（封筒）", [
+    ["teikei", "定形"],
+    ["kikinai", "定形外・規格内"],
+    ["kigai", "定形外・規格外"]
+  ]);
+
+  var weight = el("input"); weight.className = "in-other-weight";
+  weight.type = "text"; weight.inputMode = "numeric";
+  weight.placeholder = "例）50"; weight.value = "50";
+  weight.autocomplete = "off";
+  field("f-other-weight", "重さ（g）", weight);
+
+  var express = selectOf("in-other-express", "速達", [
+    ["no", "なし"], ["yes", "あり"]
+  ]);
+  var dateOpt = selectOf("in-other-date", "配達日指定", [
+    ["no", "なし"],
+    ["weekday", "平日指定（＋42円）"],
+    ["holiday", "土日祝指定（＋270円）"]
+  ]);
+
+  card.appendChild(fields);
+  var errorEl = el("div", "other-error");
+  errorEl.setAttribute("aria-live", "polite");
+  card.appendChild(errorEl);
+  var foot = el("div", "card-foot");
+  var breakdown = el("div", "breakdown");
+  foot.appendChild(breakdown);
+  card.appendChild(foot);
+  otherRowsEl.appendChild(card);
+
+  amount.addEventListener("input", function(){ recalc(card); });
+  amount.addEventListener("blur", function(){
+    var n = parseCashAmount(amount.value);
+    if (n) amount.value = n.toLocaleString("ja-JP");
+  });
+  weight.addEventListener("input", function(){ recalc(card); });
+  [type, kind, express, dateOpt].forEach(function(c){
+    c.addEventListener("change", function(){ recalc(card); });
+  });
+  return card;
+}
+function recalcOther(card){
+  var type = card.querySelector(".in-other-type").value;
+  var amountEl = card.querySelector(".in-other-amount");
+  var needsAmount = type === "ippan" || type === "haitatsu";
+  amountEl.disabled = !needsAmount;
+  amountEl.placeholder = needsAmount ? "10万円までなら空欄でOK" : "不要";
+  var amount = needsAmount ? parseCashAmount(amountEl.value) : 0;
+  var kindKey = card.querySelector(".in-other-kind").value;
+  var kindInfo = CASH_KINDS[kindKey];
+  var weightText = card.querySelector(".in-other-weight").value
+    .replace(/[０-９]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    }).replace(/[^0-9.]/g, "");
+  var weight = weightText ? Number(weightText) : 0;
+  var express = card.querySelector(".in-other-express").value === "yes";
+  var dateOpt = card.querySelector(".in-other-date").value;
+
+  var priceEl = card.querySelector(".price");
+  var stampsEl = card.querySelector(".stamps");
+  var bd = card.querySelector(".breakdown");
+  var errorEl = card.querySelector(".other-error");
+
+  function fail(message){
+    priceEl.className = "price empty";
+    priceEl.textContent = weight ? "計算できません" : "重さ未入力";
+    renderStamps(stampsEl, null);
+    bd.style.display = "none"; bd.innerHTML = "";
+    errorEl.textContent = message || "";
+    errorEl.className = "other-error" + (message ? " show" : "");
+    card.dataset.price = "";
+    card.dataset.stampPrice = "";
+    updateTotal();
+  }
+  if (needsAmount && amount > 5000000) {
+    fail("一般書留の損害要償額は500万円までです。500万円を超える分は分けて送ってください。");
+    return;
+  }
+  if (!weight || weight <= 0) { fail("重さ（g）を入れてください。"); return; }
+  var tier = null;
+  for (var i = 0; i < kindInfo.tiers.length; i++) {
+    if (weight <= kindInfo.tiers[i][0]) { tier = kindInfo.tiers[i]; break; }
+  }
+  if (!tier) {
+    var limit = kindInfo.tiers[kindInfo.tiers.length - 1][0];
+    fail(kindInfo.label + "は" +
+      (limit >= 1000 ? (limit / 1000) + "kg" : limit + "g") +
+      "までです。区分を変えてください。");
+    return;
+  }
+  errorEl.textContent = "";
+  errorEl.className = "other-error";
+
+  var base = tier[1];
+  var overUnits = amount > 100000 ? Math.ceil((amount - 100000) / 50000) : 0;
+  var generalFee = 480 + overUnits * 23;
+  var serviceFee = type === "kan" ? 350
+    : type === "tokutei" ? 210
+    : type === "ippan" ? generalFee
+    : generalFee + 350;
+  var expressFee = !express ? 0 : (weight <= 250 ? 300 : weight <= 1000 ? 400 : 690);
+  var dateFee = dateOpt === "weekday" ? 42 : dateOpt === "holiday" ? 270 : 0;
+  var total = base + serviceFee + expressFee + dateFee;
+
+  priceEl.className = "price";
+  priceEl.textContent = yen(total);
+  renderStamps(stampsEl, total);
+
+  bd.style.display = "block";
+  bd.innerHTML = "";
+  if (needsAmount) {
+    bd.appendChild(document.createTextNode(
+      "損害要償額：" + (amount ? yen(amount) : "申し出なし（10万円まで）")));
+    bd.appendChild(document.createElement("br"));
+  }
+  var parts = [
+    "基本料（" + kindInfo.label + "・" +
+      (tier[0] >= 1000 ? (tier[0] / 1000) + "kg" : tier[0] + "g") +
+      "まで） " + yen(base)
+  ];
+  if (type === "kan") {
+    parts.push("書留料（簡易書留） " + yen(350) + "（損害要償額5万円まで）");
+  } else if (type === "tokutei") {
+    parts.push("特定記録料 " + yen(210));
+  } else {
+    parts.push("書留料（一般書留） " + yen(generalFee) +
+      (overUnits
+        ? "（10万円まで480円＋5万円ごとに23円×" + overUnits + "）"
+        : "（損害要償額10万円まで）"));
+    if (type === "haitatsu") {
+      parts.push("配達証明料（差出時） " + yen(350));
+    }
+  }
+  if (expressFee) parts.push("速達料 " + yen(expressFee));
+  if (dateFee) parts.push("配達日指定料 " + yen(dateFee));
+  bd.appendChild(document.createTextNode("料金内訳：" + parts.join("　＋　")));
+  bd.appendChild(document.createElement("br"));
+  bd.appendChild(document.createTextNode("合計　＝　"));
+  bd.appendChild(el("b", null, yen(total)));
+  bd.appendChild(document.createElement("br"));
+  var note = type === "kan"
+    ? "簡易書留の賠償は、原則として5万円までの実損額です。　"
+    : type === "tokutei"
+    ? "特定記録は引受けを記録するもので、損害賠償はありません。　"
+    : type === "haitatsu"
+    ? "配達証明は一般書留とする必要があります（書留料（一般書留）を含めて計算しています）。差出後に請求する場合は480円です。　"
+    : "損害要償額は、内容品の時価を超えて申し出ることはできません（上限500万円）。　";
+  bd.appendChild(document.createTextNode(note));
+  var a = el("a", null, type === "haitatsu"
+    ? "日本郵便公式「配達証明」↗"
+    : type === "tokutei"
+    ? "日本郵便公式「オプションサービス料金表」↗"
+    : "日本郵便公式「書留」↗");
+  a.href = type === "haitatsu"
+    ? "https://www.post.japanpost.jp/service/send/domestic/option/haitatsu"
+    : type === "tokutei"
+    ? "https://www.post.japanpost.jp/send/domestic/charge/list/option.html"
+    : "https://www.post.japanpost.jp/service/send/domestic/option/kakitome";
   a.target = "_blank"; a.rel = "noopener";
   bd.appendChild(a);
 
@@ -2987,12 +3245,12 @@ function recalcSeed(card){
   var base = tier[1];
   var expressFee = !express ? 0 : (weight <= 250 ? 300 : 400);
   var recordFee = 0, recordLabel = "", overUnits = 0;
-  if (recordKey === "tokutei") { recordFee = 210; recordLabel = "特定記録"; }
-  else if (recordKey === "kan") { recordFee = 350; recordLabel = "簡易書留"; }
+  if (recordKey === "tokutei") { recordFee = 210; recordLabel = "特定記録料"; }
+  else if (recordKey === "kan") { recordFee = 350; recordLabel = "書留料（簡易書留）"; }
   else if (recordKey === "ippan") {
     overUnits = amount > 100000 ? Math.ceil((amount - 100000) / 50000) : 0;
     recordFee = 480 + overUnits * 23;
-    recordLabel = "一般書留";
+    recordLabel = "書留料（一般書留）";
   }
   var idFee = idOpt ? 270 : 0;
   var total = base + expressFee + recordFee + idFee;
@@ -3005,7 +3263,7 @@ function recalcSeed(card){
   bd.innerHTML = "";
   var tierLabel = tier[0] >= 1000 ? "1kg" : tier[0] + "g";
   var parts = [
-    "基本料金（第４種郵便・種子等・" + tierLabel + "まで） " + yen(base) +
+    "基本料（第４種郵便・種子等・" + tierLabel + "まで） " + yen(base) +
       (tier[0] > 400
         ? "（400gまで290円＋100gごとに52円×" + ((tier[0] - 400) / 100) + "）"
         : "")
@@ -3018,9 +3276,9 @@ function recalcSeed(card){
             : "（損害要償額10万円まで）")
         : ""));
   }
-  if (expressFee) parts.push("速達 " + yen(expressFee));
-  if (idFee) parts.push("本人限定受取 " + yen(idFee));
-  bd.appendChild(document.createTextNode(parts.join("　＋　")));
+  if (expressFee) parts.push("速達料 " + yen(expressFee));
+  if (idFee) parts.push("本人限定受取料 " + yen(idFee));
+  bd.appendChild(document.createTextNode("料金内訳：" + parts.join("　＋　")));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode("郵便料金　＝　"));
   bd.appendChild(el("b", null, yen(total)));
@@ -3217,24 +3475,27 @@ function recalcMail(card){
 }
 
 /* 画面切り替え（右上ボタン）。ゆうパックは赤、日数検索は青、
-   現金書留は茶色、第４種郵便（種子等）は緑色 */
+   現金書留は茶色、その他書留は青緑色、第４種郵便（種子等）は緑色 */
 function setMode(mode){
   currentMode = mode;
   var isMail = mode === "mail";
   var isCash = mode === "cash";
+  var isOther = mode === "other";
   var isSeed = mode === "seed";
   var isCombo = mode === "combo";
   document.body.classList.toggle("mode-mail", isMail);
   document.body.classList.toggle("mode-cash", isCash);
+  document.body.classList.toggle("mode-other", isOther);
   document.body.classList.toggle("mode-seed", isSeed);
   document.body.classList.toggle("mode-combo", isCombo);
   rowsEl.hidden = mode !== "yu";
   mailRowsEl.hidden = !isMail;
   cashRowsEl.hidden = !isCash;
+  otherRowsEl.hidden = !isOther;
   seedRowsEl.hidden = !isSeed;
   comboRowsEl.hidden = !isCombo;
   [["mode-yu", mode === "yu"], ["mode-mail", isMail], ["mode-cash", isCash],
-   ["mode-seed", isSeed], ["mode-combo", isCombo]]
+   ["mode-other", isOther], ["mode-seed", isSeed], ["mode-combo", isCombo]]
     .forEach(function(pair){
       var btn = document.getElementById(pair[0]);
       btn.classList.toggle("active", pair[1]);
@@ -3244,6 +3505,10 @@ function setMode(mode){
   if (isCash && !cashInitialized) {
     cashInitialized = true;
     addRows(10, "cash");
+  }
+  if (isOther && !otherInitialized) {
+    otherInitialized = true;
+    addRows(10, "other");
   }
   if (isSeed && !seedInitialized) {
     seedInitialized = true;
@@ -3279,6 +3544,8 @@ function updateOriginTitle(){
     title.appendChild(el("span", "from", originLabel()));
   } else if (currentMode === "cash") {
     title.appendChild(document.createTextNode("現金書留料金計算"));
+  } else if (currentMode === "other") {
+    title.appendChild(document.createTextNode("その他書留料金計算"));
   } else if (currentMode === "seed") {
     title.appendChild(document.createTextNode("第４種郵便（種子等）料金計算"));
   } else if (currentMode === "combo") {
@@ -3289,6 +3556,7 @@ function updateOriginTitle(){
   }
   document.title = currentMode === "mail" ? "日数検索"
     : currentMode === "cash" ? "現金書留料金計算"
+    : currentMode === "other" ? "その他書留料金計算"
     : currentMode === "seed" ? "第４種郵便（種子等）料金計算"
     : currentMode === "combo" ? "切手の組み合わせ"
     : "ゆうパック料金計算表（全国版）";
@@ -3369,6 +3637,7 @@ function setOrigin(pref, zipDigits, keepZipInput){
 document.getElementById("mode-yu").addEventListener("click", function(){ setMode("yu"); });
 document.getElementById("mode-mail").addEventListener("click", function(){ setMode("mail"); });
 document.getElementById("mode-cash").addEventListener("click", function(){ setMode("cash"); });
+document.getElementById("mode-other").addEventListener("click", function(){ setMode("other"); });
 document.getElementById("mode-seed").addEventListener("click", function(){ setMode("seed"); });
 document.getElementById("mode-combo").addEventListener("click", function(){ setMode("combo"); });
 
@@ -4035,6 +4304,7 @@ function initCombo(){
 function recalc(card){
   if (card.dataset && card.dataset.mode === "mail") { recalcMail(card); return; }
   if (card.dataset && card.dataset.mode === "cash") { recalcCash(card); return; }
+  if (card.dataset && card.dataset.mode === "other") { recalcOther(card); return; }
   if (card.dataset && card.dataset.mode === "seed") { recalcSeed(card); return; }
   recalcYu(card);
 }
@@ -4245,6 +4515,7 @@ function updateTotal(){
     return;
   }
   var cards = (currentMode === "cash" ? cashRowsEl
+    : currentMode === "other" ? otherRowsEl
     : currentMode === "seed" ? seedRowsEl : rowsEl)
     .querySelectorAll(".row-card");
   var count = 0, sum = 0;
@@ -4282,6 +4553,7 @@ function updateTotal(){
   }
   cap.textContent = currentMode === "cash"
     ? "合計（現金書留）"
+    : currentMode === "other" ? "合計（その他書留）"
     : currentMode === "seed" ? "合計（第４種郵便・種子等）"
     : "合計（持込割引適用後）";
   sumEl.style.display = "";
@@ -4291,8 +4563,10 @@ function recalcAll(){
   rowsEl.querySelectorAll(".row-card").forEach(recalc);
   mailRowsEl.querySelectorAll(".row-card").forEach(recalc);
   cashRowsEl.querySelectorAll(".row-card").forEach(recalc);
+  otherRowsEl.querySelectorAll(".row-card").forEach(recalc);
   seedRowsEl.querySelectorAll(".row-card").forEach(recalc);
-  renumber(); renumber(mailRowsEl); renumber(cashRowsEl); renumber(seedRowsEl);
+  renumber(); renumber(mailRowsEl); renumber(cashRowsEl);
+  renumber(otherRowsEl); renumber(seedRowsEl);
   updateTotal(); updateAddButton();
   updateDelayStatusSummary(); /* 該当あり／該当なしの件数をツールバーへ */
 }
@@ -4302,7 +4576,7 @@ document.getElementById("add-row").addEventListener("click", function(){
   var card = addRows(10, currentMode);
   if (!card) return;
   renumber(activeRowsEl()); recalcAll(); updateAddButton();
-  var firstInput = card.querySelector(".in-zip, .in-amount, .in-seed-weight");
+  var firstInput = card.querySelector(".in-zip, .in-amount, .in-other-type, .in-seed-weight");
   if (firstInput) firstInput.focus();
 });
 document.getElementById("clear-all").addEventListener("click", function(){
@@ -4317,6 +4591,8 @@ document.getElementById("clear-all").addEventListener("click", function(){
     mailRowsEl.innerHTML = ""; mailRowSeq = 0;
   } else if (currentMode === "cash") {
     cashRowsEl.innerHTML = ""; cashRowSeq = 0;
+  } else if (currentMode === "other") {
+    otherRowsEl.innerHTML = ""; otherRowSeq = 0;
   } else if (currentMode === "seed") {
     seedRowsEl.innerHTML = ""; seedRowSeq = 0;
   } else {
