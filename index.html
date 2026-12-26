@@ -2883,7 +2883,7 @@ function addOtherRow(){
   var head = el("div", "row-head");
   head.appendChild(el("span", "row-no", "No." + otherRowSeq));
   var result = el("div", "row-result");
-  var price = el("span", "price empty", "重さ未入力");
+  var price = el("span", "price empty", "種類を選んでください");
   var priceWrap = el("span", "price-wrap");
   var stamps = el("span", "stamps");
   priceWrap.appendChild(price); priceWrap.appendChild(stamps);
@@ -2916,6 +2916,7 @@ function addOtherRow(){
     return sel;
   }
   var type = selectOf("in-other-type", "種類", [
+    ["", "選択してください"],
     ["kan", "簡易書留（＋350円）"],
     ["tokutei", "特定記録（＋210円）"],
     ["ippan", "一般書留（＋480円〜）"],
@@ -2992,9 +2993,10 @@ function recalcOther(card){
   var bd = card.querySelector(".breakdown");
   var errorEl = card.querySelector(".other-error");
 
-  function fail(message){
+  function fail(message, priceText){
     priceEl.className = "price empty";
-    priceEl.textContent = weight ? "計算できません" : "重さ未入力";
+    priceEl.textContent = priceText ||
+      (weight ? "計算できません" : "重さ未入力");
     renderStamps(stampsEl, null);
     bd.style.display = "none"; bd.innerHTML = "";
     errorEl.textContent = message || "";
@@ -3002,6 +3004,10 @@ function recalcOther(card){
     card.dataset.price = "";
     card.dataset.stampPrice = "";
     updateTotal();
+  }
+  if (!type) {
+    fail("", "種類を選んでください");
+    return;
   }
   if (needsAmount && amount > 5000000) {
     fail("一般書留の損害要償額は500万円までです。500万円を超える分は分けて送ってください。");
