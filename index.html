@@ -2759,8 +2759,19 @@ function addCashRow(){
     if (n) amount.value = n.toLocaleString("ja-JP");
   });
   weight.addEventListener("input", function(){ recalc(card); });
-  [kind, express, dateOpt, envelopeOpt].forEach(function(c){
+  [kind, envelopeOpt].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
+  });
+  /* 速達と配達日指定は併用できない（日本郵便公式「配達日指定」：
+     併用可能なオプションに速達は含まれない）。片方を選んだら
+     もう片方を「なし」に戻す。 */
+  express.addEventListener("change", function(){
+    if (express.value === "yes") dateOpt.value = "no";
+    recalc(card);
+  });
+  dateOpt.addEventListener("change", function(){
+    if (dateOpt.value !== "no") express.value = "no";
+    recalc(card);
   });
   return card;
 }
@@ -2781,6 +2792,11 @@ function recalcCash(card){
   var weight = weightText ? Number(weightText) : 0;
   var express = card.querySelector(".in-cash-express").value === "yes";
   var dateOpt = card.querySelector(".in-cash-date").value;
+  /* 併用不可の二重加算防止（念のため） */
+  if (express && dateOpt !== "no") {
+    card.querySelector(".in-cash-date").value = "no";
+    dateOpt = "no";
+  }
   var envelopeOpt = card.querySelector(".in-cash-envelope").value === "yes";
 
   var priceEl = card.querySelector(".price");
@@ -2856,7 +2872,7 @@ function recalcCash(card){
   bd.appendChild(el("b", null, yen(total)));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode(
-    "損害要償額は、内容とする現金の額を超えて申し出ることはできません（上限50万円）。　"));
+    "速達と配達日指定は併用できません。損害要償額は、内容とする現金の額を超えて申し出ることはできません（上限50万円）。　"));
   var a = el("a", null, "日本郵便公式「書留」↗");
   a.href = "https://www.post.japanpost.jp/service/send/domestic/option/kakitome";
   a.target = "_blank"; a.rel = "noopener";
@@ -2966,8 +2982,17 @@ function addOtherRow(){
     if (n) amount.value = n.toLocaleString("ja-JP");
   });
   weight.addEventListener("input", function(){ recalc(card); });
-  [type, kind, express, dateOpt].forEach(function(c){
+  [type, kind].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
+  });
+  /* 速達と配達日指定は併用できない。片方を選んだらもう片方を戻す。 */
+  express.addEventListener("change", function(){
+    if (express.value === "yes") dateOpt.value = "no";
+    recalc(card);
+  });
+  dateOpt.addEventListener("change", function(){
+    if (dateOpt.value !== "no") express.value = "no";
+    recalc(card);
   });
   return card;
 }
@@ -2987,6 +3012,10 @@ function recalcOther(card){
   var weight = weightText ? Number(weightText) : 0;
   var express = card.querySelector(".in-other-express").value === "yes";
   var dateOpt = card.querySelector(".in-other-date").value;
+  if (express && dateOpt !== "no") {
+    card.querySelector(".in-other-date").value = "no";
+    dateOpt = "no";
+  }
 
   var priceEl = card.querySelector(".price");
   var stampsEl = card.querySelector(".stamps");
@@ -3082,7 +3111,8 @@ function recalcOther(card){
     : type === "haitatsu"
     ? "配達証明は一般書留とする必要があります（書留料（一般書留）を含めて計算しています）。差出後に請求する場合は480円です。　"
     : "損害要償額は、内容品の時価を超えて申し出ることはできません（上限500万円）。　";
-  bd.appendChild(document.createTextNode(note));
+  bd.appendChild(document.createTextNode(
+    "速達と配達日指定は併用できません。" + note));
   var a = el("a", null, type === "haitatsu"
     ? "日本郵便公式「配達証明」↗"
     : type === "tokutei"
