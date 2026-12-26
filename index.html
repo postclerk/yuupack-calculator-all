@@ -375,10 +375,7 @@
   /* 切手の組み合わせタブ */
   .combo-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
   .fields.combo-fields .in-combo-amount{min-height:48px;font-size:20px;font-weight:800;text-align:right;color:var(--ink)}
-  .combo-quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
-  .combo-quick button{min-height:38px;padding:6px 13px;border-radius:999px;font-size:13.5px;font-weight:700;border:1.5px solid var(--field-line);background:var(--field);color:var(--ink)}
-  .combo-quick button:hover,.combo-quick button:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
-  .combo-note{margin:10px 0 0;color:var(--sub);font-size:13.5px;font-weight:600;line-height:1.55}
+  .combo-note{margin:0;color:var(--sub);font-size:13.5px;font-weight:600;line-height:1.55}
   .fields.combo-fields{grid-template-columns:minmax(0,240px) minmax(0,1fr) minmax(0,110px)}
   .fields.combo-fields .f-count{grid-column:3}
   .combo-row .combo-list{margin-top:10px}
@@ -706,8 +703,7 @@
   <div id="seed-rows" hidden></div>
   <div id="combo-rows" hidden>
     <div class="combo-card">
-      <div class="combo-quick" id="combo-quick" aria-label="よく使う金額"></div>
-      <p class="combo-note">各行に金額（1通分）を入れると、現行の普通切手20額面（1円〜500円、120円は除く）で金額ちょうどになる組み合わせの候補が出ます。基本は最小枚数で、なるべく同じ金種を使う組み合わせです。候補を押すとその行で選択され、全行の通数分を合計して下の合計バーに表示されます。複数通のときは、各行の右端の「通数」に数字を直接入れてください。よく使う金額ボタンは、選んでいる行（未選択なら最初の空き行）に入ります。</p>
+      <p class="combo-note">各行に金額（1通分）を入れると、現行の普通切手20額面（1円〜500円、120円は除く）で金額ちょうどになる組み合わせの候補が出ます。基本は最小枚数で、なるべく同じ金種を使う組み合わせです。候補を押すとその行で選択され、全行の通数分を合計して下の合計バーに表示されます。複数通のときは、各行の右端の「通数」に数字を直接入れてください。</p>
     </div>
   </div>
 </main>
@@ -3663,7 +3659,6 @@ function setMode(mode){
   }
   if (isCombo && !comboInitialized) {
     comboInitialized = true;
-    initCombo();
     addRows(10, "combo");
   }
   if (isMail && !mailInitialized) {
@@ -4180,7 +4175,6 @@ function renderStamps(stampsEl, amount){
    5. 小さい金種中心（100円以下の額面だけ）
    6. 枚数は少し増える別案（最小枚数＋2枚で金種が少ないもの）
    同じ組み合わせは重複して出さない。 */
-var comboFocusCard = null; /* よく使う金額ボタンの入力先 */
 var comboCandidatesCache = {};
 function comboPartsFromCounts(denoms, counts){
   var parts = [];
@@ -4436,7 +4430,6 @@ function addComboRow(){
   var del = el("button", "del", "✕");
   del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
   del.addEventListener("click", function(){
-    if (comboFocusCard === card) comboFocusCard = null;
     card.remove();
     if (!comboRowsEl.querySelector(".row-card")) addRows(1, "combo");
     renumber(comboRowsEl); recalcAll(); updateAddButton();
@@ -4468,10 +4461,8 @@ function addComboRow(){
   card.appendChild(list);
   comboRowsEl.appendChild(card);
 
-  amount.addEventListener("focus", function(){ comboFocusCard = card; });
   var comboTimer = null;
   amount.addEventListener("input", function(){
-    comboFocusCard = card;
     clearTimeout(comboTimer);
     comboTimer = setTimeout(function(){
       var digits = amount.value.replace(/[０-９]/g, function(c){
@@ -4488,30 +4479,6 @@ function addComboRow(){
   });
   return card;
 }
-function initCombo(){
-  var quick = document.getElementById("combo-quick");
-  [85, 110, 140, 180, 210, 270, 430, 600].forEach(function(v){
-    var b = el("button", null, v + "円");
-    b.type = "button";
-    b.addEventListener("click", function(){
-      var card = (comboFocusCard && document.contains(comboFocusCard))
-        ? comboFocusCard : null;
-      if (!card) {
-        comboRowsEl.querySelectorAll(".row-card").forEach(function(c){
-          if (!card && !c._combo.amount) card = c;
-        });
-      }
-      if (!card) card = comboRowsEl.querySelector(".row-card");
-      if (!card) return;
-      var input = card.querySelector(".in-combo-amount");
-      input.value = String(v);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.focus();
-    });
-    quick.appendChild(b);
-  });
-}
-
 function recalc(card){
   if (card.dataset && card.dataset.mode === "mail") { recalcMail(card); return; }
   if (card.dataset && card.dataset.mode === "cash") { recalcCash(card); return; }
@@ -4812,7 +4779,7 @@ document.getElementById("add-row").addEventListener("click", function(){
 document.getElementById("clear-all").addEventListener("click", function(){
   if (currentMode === "combo") {
     comboRowsEl.querySelectorAll(".row-card").forEach(function(c){ c.remove(); });
-    comboRowSeq = 0; comboFocusCard = null;
+    comboRowSeq = 0;
     var firstCombo = addRows(10, "combo");
     recalcAll();
     var comboInput = firstCombo &&
