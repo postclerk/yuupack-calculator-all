@@ -280,13 +280,13 @@
   }
   /* 現金書留画面：金額・区分・重さ・オプション */
   .fields.cash-fields{
-    grid-template-columns:minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,.9fr)
-      minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.15fr);
+    grid-template-columns:minmax(0,1.4fr) minmax(0,1.5fr) minmax(0,.85fr)
+      minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1.05fr) minmax(0,.65fr);
   }
   /* その他書留画面：種類・損害要償額・区分・重さ・オプション */
   .fields.other-fields{
-    grid-template-columns:minmax(0,1.25fr) minmax(0,1.45fr) minmax(0,1.45fr)
-      minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.2fr);
+    grid-template-columns:minmax(0,1.2fr) minmax(0,1.35fr) minmax(0,1.35fr)
+      minmax(0,.75fr) minmax(0,.85fr) minmax(0,1.1fr) minmax(0,.65fr);
   }
   .cash-card .cash-error,.other-card .other-error,.seed-card .seed-error{
     margin-top:7px;font-size:14.5px;font-weight:800;color:var(--accent);
@@ -296,16 +296,17 @@
   .seed-card .seed-error.show{display:block}
   /* 第４種郵便（種子等）画面：重さ・記録/書留・損害要償額・速達・本人限定 */
   .fields.seed-fields{
-    grid-template-columns:minmax(0,.95fr) minmax(0,1.55fr) minmax(0,1.45fr)
-      minmax(0,.95fr) minmax(0,1.2fr);
+    grid-template-columns:minmax(0,.9fr) minmax(0,1.45fr) minmax(0,1.35fr)
+      minmax(0,.9fr) minmax(0,1.1fr) minmax(0,.65fr);
   }
   @media (max-width:760px){
     .fields.seed-fields{grid-template-columns:repeat(12,1fr)}
     .fields.seed-fields .f-seed-weight{grid-column:span 5}
     .fields.seed-fields .f-seed-record{grid-column:span 7}
     .fields.seed-fields .f-seed-amount{grid-column:span 12}
-    .fields.seed-fields .f-seed-express{grid-column:span 6}
-    .fields.seed-fields .f-seed-id{grid-column:span 6}
+    .fields.seed-fields .f-seed-express{grid-column:span 4}
+    .fields.seed-fields .f-seed-id{grid-column:span 4}
+    .fields.seed-fields .f-count{grid-column:span 4}
   }
   @media (max-width:760px){
     .fields.other-fields{grid-template-columns:repeat(12,1fr)}
@@ -313,8 +314,9 @@
     .fields.other-fields .f-other-amount{grid-column:span 6}
     .fields.other-fields .f-other-kind{grid-column:span 7}
     .fields.other-fields .f-other-weight{grid-column:span 5}
-    .fields.other-fields .f-other-express{grid-column:span 6}
-    .fields.other-fields .f-other-date{grid-column:span 6}
+    .fields.other-fields .f-other-express{grid-column:span 4}
+    .fields.other-fields .f-other-date{grid-column:span 4}
+    .fields.other-fields .f-count{grid-column:span 4}
   }
   @media (max-width:760px){
     .fields.cash-fields{grid-template-columns:repeat(12,1fr)}
@@ -323,7 +325,8 @@
     .fields.cash-fields .f-cash-kind{grid-column:span 12}
     .fields.cash-fields .f-cash-express{grid-column:span 6}
     .fields.cash-fields .f-cash-date{grid-column:span 6}
-    .fields.cash-fields .f-cash-envelope{grid-column:span 12}
+    .fields.cash-fields .f-cash-envelope{grid-column:span 7}
+    .fields.cash-fields .f-count{grid-column:span 5}
   }
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
   /* 差出地（全国版）：都道府県＋郵便番号。現金書留・その他書留・第４種は全国一律料金のため隠す */
@@ -460,7 +463,7 @@
 
   .fields{
     display:grid;gap:7px 10px;
-    grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,.95fr) minmax(0,1.1fr) minmax(0,1.35fr);
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.65fr);
   }
   .field{display:flex;flex-direction:column;gap:3px;min-width:0}
   .field label{font-size:12px;line-height:1.3;font-weight:700;color:var(--sub)}
@@ -484,7 +487,7 @@
     .f-zip{grid-column:span 5}
     .f-pref{grid-column:span 7}
     .f-muni{grid-column:span 7}.f-size{grid-column:span 5}
-    .f-multi{grid-column:span 6}.f-weight{grid-column:span 6}
+    .f-multi{grid-column:span 4}.f-weight{grid-column:span 4}.f-count{grid-column:span 4}
     .price{font-size:23px;min-width:0}
     .stamps{font-size:15px;padding:6px 9px}
     .days{font-size:23px}
@@ -572,18 +575,16 @@
     font-size:14.5px;font-weight:700;
   }
   #add-row:disabled{opacity:.45;cursor:not-allowed}
-  /* 通数（直接入力）: 日数検索以外のタブで、デフォルト1通。
-     数字を打つとその通数分の行になる（切手の組み合わせは通数分を合計） */
-  .count-control{
-    margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;
-    font-size:14.5px;font-weight:800;white-space:nowrap;
+  /* 通数（直接入力）: 日数検索以外のタブで、各No.の一番右の欄に入力。
+     デフォルト1通で、その行の料金×通数で合計する */
+  .field .in-count{text-align:center;font-size:18px;font-weight:800}
+  .row-subtotal{font-size:15px;font-weight:800;color:var(--accent);white-space:nowrap}
+  .row-subtotal:empty{display:none}
+  .combo-count-control{
+    margin-left:auto;display:flex;align-items:center;gap:6px;
+    font-size:15px;font-weight:800;white-space:nowrap;
   }
-  .count-control input{
-    width:72px;min-height:44px;padding:6px 8px;text-align:center;
-    font-size:19px;font-weight:800;border-radius:10px;
-    border:1.5px solid var(--accent);background:var(--field);color:var(--ink);
-  }
-  .count-control input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .combo-amount-row .combo-count-control input{width:76px;text-align:center}
   #add-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #clear-all{
     flex:none;white-space:nowrap;
@@ -604,8 +605,8 @@
     #total-count{font-size:13.5px}
     #totalbar .cap{font-size:11.5px}
     #add-row,#clear-all{padding:8px 10px;font-size:13.5px}
-    .count-control{font-size:13.5px}
-    .count-control input{width:60px;min-height:40px;font-size:17px}
+    .combo-count-control{margin-left:0}
+    .combo-amount-row .combo-count-control input{width:64px}
     #total-sum{font-size:23px}
     /* 切手の合計があるときは、件数の右に収まるよう
        ラベル行とボタン行に分ける（日数検索など無いときは従来どおり） */
@@ -678,9 +679,15 @@
         <input id="combo-amount" type="text" inputmode="numeric" autocomplete="off"
                placeholder="例：1430" aria-label="切手で払う金額（円）" />
         <span style="font-weight:800">円</span>
+        <span class="combo-count-control">
+          <label for="combo-count">通数</label>
+          <input id="combo-count" type="text" inputmode="numeric" autocomplete="off"
+                 value="1" aria-label="通数（数字を直接入力）" />
+          <span>通</span>
+        </span>
       </div>
       <div class="combo-quick" id="combo-quick" aria-label="よく使う金額"></div>
-      <p class="combo-note">現行の普通切手20額面（1円〜500円、120円は除く）で、金額ちょうどになる組み合わせの候補を出します。基本は最小枚数で、なるべく同じ金種を使う組み合わせです。候補を押すと選択され、下の合計バーに表示されます。複数通のときは、下の合計バーの「通数」に数字を直接入れてください（切手合計と合計金額が通数分になります）。</p>
+      <p class="combo-note">現行の普通切手20額面（1円〜500円、120円は除く）で、金額ちょうどになる組み合わせの候補を出します。基本は最小枚数で、なるべく同じ金種を使う組み合わせです。候補を押すと選択され、下の合計バーに表示されます。複数通のときは、右端の「通数」に数字を直接入れてください（切手合計と合計金額が通数分になります）。</p>
     </div>
     <div class="combo-list" id="combo-list" aria-live="polite"></div>
   </div>
@@ -693,13 +700,7 @@
       <span id="total-stamps" aria-live="polite"></span>
       <span class="cap" id="total-cap">合計（持込割引適用後）</span>
     </span>
-    <span class="count-control" id="count-control">
-      <label for="row-count-input">通数</label>
-      <input id="row-count-input" type="text" inputmode="numeric" autocomplete="off"
-             value="1" aria-label="通数（数字を直接入力）" />
-      <span>通</span>
-    </span>
-    <button type="button" id="add-row" hidden>＋ 10件追加</button>
+    <button type="button" id="add-row">＋ 1件追加</button>
     <button type="button" id="clear-all">全てクリア</button>
     <span id="total-sum">¥0</span>
   </div>
@@ -2369,65 +2370,55 @@ function activeRowsEl(){
   return rowsEl;
 }
 function updateAddButton(){
-  var n = activeRowsEl().querySelectorAll(".row-card").length;
   var btn = document.getElementById("add-row");
   btn.disabled = false;
-  btn.textContent = "＋ 10件追加";
-  /* 日数検索だけ従来どおり「＋10件追加」。それ以外は通数の直接入力 */
-  var isMail = currentMode === "mail";
-  btn.hidden = !isMail;
-  var cc = document.getElementById("count-control");
-  if (cc) cc.style.display = isMail ? "none" : "flex";
-  var input = document.getElementById("row-count-input");
-  var cur = currentMode === "combo" ? comboState.count : n;
-  if (input && document.activeElement !== input) input.value = String(cur);
-  document.getElementById("row-count").textContent =
-    isMail ? n + "件" : cur + "通";
-}
-/* 通数を直接入力して行数を合わせる（日数検索以外）。
-   増やすときは入力した時点で即追加し、減らすときは確定時（Enter・欄を離れたとき）に
-   末尾の行から減らす。入力済みの行が消えるときは確認する */
-function rowHasInput(card){
-  if (card.dataset.price) return true;
-  var hit = false;
-  card.querySelectorAll(".in-zip,.in-addr,.in-amount,.in-other-amount,.in-seed-amount")
-    .forEach(function(f){ if (f.value.trim()) hit = true; });
-  card.querySelectorAll(".in-pref,.in-size,.in-other-type")
-    .forEach(function(f){ if (f.value) hit = true; });
-  return hit;
-}
-function applyRowCount(count, confirmRemove){
-  count = Math.max(1, Math.min(100, count));
+  /* 日数検索は「＋10件追加」、それ以外（切手の組み合わせを除く）は
+     違う条件の行を足す「＋1件追加」。同じ条件の複数通は各行右端の通数で */
+  btn.hidden = currentMode === "combo";
+  btn.textContent = currentMode === "mail" ? "＋ 10件追加" : "＋ 1件追加";
+  var total = 0;
   if (currentMode === "combo") {
-    comboState.count = count;
-    renderCombo(); updateTotal(); updateAddButton();
-    return true;
+    total = comboState.count;
+  } else if (currentMode === "mail") {
+    total = activeRowsEl().querySelectorAll(".row-card").length;
+  } else {
+    activeRowsEl().querySelectorAll(".row-card").forEach(function(c){
+      total += rowCountOf(c);
+    });
   }
-  var container = activeRowsEl();
-  var cards = container.querySelectorAll(".row-card");
-  if (count > cards.length) {
-    addRows(count - cards.length, currentMode);
-  } else if (count < cards.length) {
-    var removing = Array.prototype.slice.call(cards, count);
-    if (confirmRemove && removing.some(rowHasInput) &&
-        !window.confirm("通数を " + count + " 通に減らすと、入力済みの行 " +
-          removing.filter(rowHasInput).length + " 件が消えます。よろしいですか？")) {
-      updateAddButton();
-      var input = document.getElementById("row-count-input");
-      if (input) input.value = String(cards.length);
-      return false;
-    }
-    removing.forEach(function(c){ c.remove(); });
-  }
-  renumber(container);
-  recalcAll();
-  return true;
+  document.getElementById("row-count").textContent =
+    total + (currentMode === "mail" ? "件" : "通");
+}
+/* 各No.の通数（右端の欄）。空欄・不正な入力は1通として計算する */
+function rowCountOf(card){
+  var n = Number(card && card.dataset ? card.dataset.count : 1);
+  return (n >= 1 && n <= 999) ? Math.floor(n) : 1;
 }
 function parseCountInput(input){
   var digits = input.value.replace(/[０-９]/g, function(c){
     return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
   }).replace(/[^0-9]/g, "");
   return digits ? Number(digits) : null;
+}
+/* 行の一番右に通数欄を付ける（field は各画面の欄生成関数） */
+function addCountField(card, field){
+  card.dataset.count = "1";
+  var input = el("input"); input.className = "in-count";
+  input.type = "text"; input.inputMode = "numeric";
+  input.value = "1"; input.autocomplete = "off";
+  input.setAttribute("aria-label", "通数（数字を直接入力）");
+  field("f-count", "通数", input);
+  input.addEventListener("focus", function(){ input.select(); });
+  input.addEventListener("input", function(){
+    var n = parseCountInput(input);
+    if (n != null && n > 999) { n = 999; input.value = "999"; }
+    card.dataset.count = String(n == null || n < 1 ? 1 : n);
+    updateTotal(); updateAddButton();
+  });
+  input.addEventListener("change", function(){
+    input.value = String(rowCountOf(card));
+  });
+  return input;
 }
 function addRows(count, mode){
   var first = null;
@@ -2491,6 +2482,7 @@ function addRow(){
   var stamps = el("span", "stamps");
   priceWrap.appendChild(price); priceWrap.appendChild(stamps);
   result.appendChild(airWrap); result.appendChild(days); result.appendChild(priceWrap);
+  result.appendChild(el("span", "row-subtotal"));
   head.appendChild(result);
   var del = el("button", "del", "✕");
   del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
@@ -2559,6 +2551,7 @@ function addRow(){
   });
   field("f-weight", "重量", weight);
 
+  addCountField(card, field);
   card.appendChild(fields);
   var zipStatus = el("div", "zip-status");
   zipStatus.setAttribute("aria-live", "polite");
@@ -2762,6 +2755,7 @@ function addCashRow(){
   var stamps = el("span", "stamps");
   priceWrap.appendChild(price); priceWrap.appendChild(stamps);
   result.appendChild(priceWrap);
+  result.appendChild(el("span", "row-subtotal"));
   head.appendChild(result);
   var del = el("button", "del", "✕");
   del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
@@ -2820,6 +2814,7 @@ function addCashRow(){
   var envelopeOpt = selectOf("in-cash-envelope", "封筒代", [
     ["no", "含めない"], ["yes", "含める（＋21円）"]
   ]);
+  addCountField(card, field);
 
   card.appendChild(fields);
   var errorEl = el("div", "cash-error");
@@ -2983,6 +2978,7 @@ function addOtherRow(){
   var stamps = el("span", "stamps");
   priceWrap.appendChild(price); priceWrap.appendChild(stamps);
   result.appendChild(priceWrap);
+  result.appendChild(el("span", "row-subtotal"));
   head.appendChild(result);
   var del = el("button", "del", "✕");
   del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
@@ -3047,6 +3043,7 @@ function addOtherRow(){
     ["weekday", "平日指定（＋42円）"],
     ["holiday", "土日祝指定（＋270円）"]
   ]);
+  addCountField(card, field);
 
   card.appendChild(fields);
   var errorEl = el("div", "other-error");
@@ -3248,6 +3245,7 @@ function addSeedRow(){
   var stamps = el("span", "stamps");
   priceWrap.appendChild(price); priceWrap.appendChild(stamps);
   result.appendChild(priceWrap);
+  result.appendChild(el("span", "row-subtotal"));
   head.appendChild(result);
   var del = el("button", "del", "✕");
   del.type = "button"; del.title = "この行を削除"; del.setAttribute("aria-label", "この行を削除");
@@ -3302,6 +3300,7 @@ function addSeedRow(){
   var idOpt = selectOf("in-seed-id", "本人限定受取", [
     ["no", "なし"], ["yes", "あり（＋270円）"]
   ]);
+  addCountField(card, field);
 
   card.appendChild(fields);
   var errorEl = el("div", "seed-error");
@@ -4429,6 +4428,19 @@ function initCombo(){
       updateTotal();
     }, 120);
   });
+  var countInput = document.getElementById("combo-count");
+  if (countInput) {
+    countInput.addEventListener("focus", function(){ countInput.select(); });
+    countInput.addEventListener("input", function(){
+      var n = parseCountInput(countInput);
+      if (n != null && n > 999) { n = 999; countInput.value = "999"; }
+      comboState.count = (n == null || n < 1) ? 1 : n;
+      renderCombo(); updateTotal(); updateAddButton();
+    });
+    countInput.addEventListener("change", function(){
+      countInput.value = String(comboState.count);
+    });
+  }
   renderCombo();
 }
 
@@ -4656,13 +4668,19 @@ function updateTotal(){
   var stampTotals = {};
   var stampCount = 0;
   cards.forEach(function(c){
-    if (c.dataset.price) { count++; sum += Number(c.dataset.price); }
+    var n = rowCountOf(c);
+    var sub = c.querySelector(".row-subtotal");
+    if (sub) {
+      sub.textContent = (c.dataset.price && n > 1)
+        ? "×" + n + "通＝" + yen(Number(c.dataset.price) * n) : "";
+    }
+    if (c.dataset.price) { count += n; sum += Number(c.dataset.price) * n; }
     if (c.dataset.stampPrice) {
       var combo = stampCombo(Number(c.dataset.stampPrice));
       if (combo) {
         combo.parts.forEach(function(p){
-          stampTotals[p.denom] = (stampTotals[p.denom] || 0) + p.count;
-          stampCount += p.count;
+          stampTotals[p.denom] = (stampTotals[p.denom] || 0) + p.count * n;
+          stampCount += p.count * n;
         });
       }
     }
@@ -4704,8 +4722,9 @@ function recalcAll(){
 }
 
 document.getElementById("add-row").addEventListener("click", function(){
-  if (currentMode !== "mail") return; /* 日数検索だけ従来の10件追加 */
-  var card = addRows(10, currentMode);
+  if (currentMode === "combo") return;
+  /* 日数検索は10件、それ以外は違う条件の行を1件追加 */
+  var card = addRows(currentMode === "mail" ? 10 : 1, currentMode);
   if (!card) return;
   renumber(activeRowsEl()); recalcAll(); updateAddButton();
   var firstInput = card.querySelector(".in-zip, .in-amount, .in-other-type, .in-seed-weight");
@@ -4716,6 +4735,8 @@ document.getElementById("clear-all").addEventListener("click", function(){
     var comboInput = document.getElementById("combo-amount");
     comboInput.value = "";
     comboState.count = 1;
+    var comboCountInput = document.getElementById("combo-count");
+    if (comboCountInput) comboCountInput.value = "1";
     comboInput.dispatchEvent(new Event("input", { bubbles: true }));
     updateAddButton();
     comboInput.focus();
@@ -4735,33 +4756,6 @@ document.getElementById("clear-all").addEventListener("click", function(){
   addRows(currentMode === "mail" ? 10 : 1, currentMode);
   recalcAll();
 });
-/* 通数の直接入力。増やす分は打った時点で即反映し、
-   減らす分は Enter か欄を離れたときに確定する */
-(function(){
-  var input = document.getElementById("row-count-input");
-  if (!input) return;
-  input.addEventListener("focus", function(){ input.select(); });
-  input.addEventListener("input", function(){
-    var n = parseCountInput(input);
-    if (n == null || currentMode === "mail") return;
-    if (n > 100) { n = 100; input.value = "100"; }
-    if (currentMode === "combo") { applyRowCount(n, false); return; }
-    var cur = activeRowsEl().querySelectorAll(".row-card").length;
-    if (n > cur) applyRowCount(n, false);
-  });
-  function commit(){
-    if (currentMode === "mail") return;
-    var n = parseCountInput(input);
-    if (n == null) { updateAddButton(); return; }
-    applyRowCount(n, true);
-    updateAddButton();
-  }
-  input.addEventListener("change", commit);
-  input.addEventListener("keydown", function(ev){
-    if (ev.key === "Enter") { ev.preventDefault(); commit(); input.select(); }
-  });
-})();
-
 /* 日付が変わったらお届け予定日も今日基準で再計算する */
 var lastDateStr = new Date().toDateString();
 setInterval(function(){
@@ -4790,7 +4784,7 @@ setInterval(function(){
 #calc-tenkey .calc-tenkey-sub{font-size:16px;background:#f6f6f6}
 input.calc-tenkey-active{outline:3px solid #e67e22!important;outline-offset:1px;background:#fff8e1!important}
 #calc-tenkey-toggle{min-height:40px;padding:7px 14px;border-radius:10px;border:1.5px solid #999;background:#fff;font-weight:bold;cursor:pointer}
-body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc-tenkey-mode .origin-control input,body.calc-tenkey-mode .origin-control select,body.calc-tenkey-mode .combo-amount-row input,body.calc-tenkey-mode .count-control input{min-height:48px;font-size:16px}
+body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc-tenkey-mode .origin-control input,body.calc-tenkey-mode .origin-control select,body.calc-tenkey-mode .combo-amount-row input{min-height:48px;font-size:16px}
 @media(max-width:700px){#calc-tenkey{right:8px;left:8px;bottom:150px;width:auto}}
 @media print{#calc-tenkey,#calc-tenkey-toggle{display:none!important}}
 </style>
@@ -4802,7 +4796,7 @@ body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc
   var tablet=false;
   try{tablet=localStorage.getItem(KEY)==='tablet'}catch(e){}
   var target=null,fresh=false,el=null;
-  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,#combo-amount,#row-count-input,.in-cash-weight,.in-other-weight,.in-seed-weight';
+  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,#combo-amount,#combo-count,.in-count,.in-cash-weight,.in-other-weight,.in-seed-weight';
   function kindOf(t){
     if(t.id==='origin-zip'||t.classList.contains('in-zip'))return 'zip';
     if(/weight/.test(t.className))return 'weight';
@@ -4811,7 +4805,7 @@ body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc
   function labelOf(t){
     if(t.id==='origin-zip')return '差出郵便番号';
     if(t.id==='combo-amount')return '金額（1通分）';
-    if(t.id==='row-count-input')return '通数';
+    if(t.id==='combo-count'||t.classList.contains('in-count'))return '通数';
     var f=t.closest?t.closest('.field'):null;
     var lab=f?f.querySelector('label'):null;
     return lab?lab.textContent.trim():'数字入力';
