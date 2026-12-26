@@ -700,7 +700,7 @@
       <span id="total-stamps" aria-live="polite"></span>
       <span class="cap" id="total-cap">合計（持込割引適用後）</span>
     </span>
-    <button type="button" id="add-row">＋ 1件追加</button>
+    <button type="button" id="add-row">＋ 10件追加</button>
     <button type="button" id="clear-all">全てクリア</button>
     <span id="total-sum">¥0</span>
   </div>
@@ -2326,7 +2326,7 @@ document.getElementById("gate-form").addEventListener("submit", function(ev){
       document.getElementById("gate").style.display = "none";
       document.getElementById("app").style.display = "block";
       document.getElementById("totalbar").style.display = "block";
-      if (!document.querySelector(".row-card")) { addRows(1); }
+      if (!document.querySelector(".row-card")) { addRows(10); }
       recalcAll(); /* まず埋め込み値で即表示する（通信は待たない） */
       startDelayCheck(); /* 裏で運行情報PDFを確認し、該当地域なら右下にアラート表示 */
       /* 料金の公式確認は少し遅らせ、中継への同時アクセスを避ける */
@@ -2372,10 +2372,10 @@ function activeRowsEl(){
 function updateAddButton(){
   var btn = document.getElementById("add-row");
   btn.disabled = false;
-  /* 日数検索は「＋10件追加」、それ以外（切手の組み合わせを除く）は
-     違う条件の行を足す「＋1件追加」。同じ条件の複数通は各行右端の通数で */
+  /* どのタブも「＋10件追加」（切手の組み合わせはボタンなし）。
+     同じ条件の複数通は各行右端の通数で */
   btn.hidden = currentMode === "combo";
-  btn.textContent = currentMode === "mail" ? "＋ 10件追加" : "＋ 1件追加";
+  btn.textContent = "＋ 10件追加";
   var total = 0;
   if (currentMode === "combo") {
     total = comboState.count;
@@ -3632,15 +3632,15 @@ function setMode(mode){
   updateOriginTitle();
   if (isCash && !cashInitialized) {
     cashInitialized = true;
-    addRows(1, "cash");
+    addRows(10, "cash");
   }
   if (isOther && !otherInitialized) {
     otherInitialized = true;
-    addRows(1, "other");
+    addRows(10, "other");
   }
   if (isSeed && !seedInitialized) {
     seedInitialized = true;
-    addRows(1, "seed");
+    addRows(10, "seed");
   }
   if (isCombo && !comboInitialized) {
     comboInitialized = true;
@@ -4723,8 +4723,8 @@ function recalcAll(){
 
 document.getElementById("add-row").addEventListener("click", function(){
   if (currentMode === "combo") return;
-  /* 日数検索は10件、それ以外は違う条件の行を1件追加 */
-  var card = addRows(currentMode === "mail" ? 10 : 1, currentMode);
+  /* どのタブも10件追加 */
+  var card = addRows(10, currentMode);
   if (!card) return;
   renumber(activeRowsEl()); recalcAll(); updateAddButton();
   var firstInput = card.querySelector(".in-zip, .in-amount, .in-other-type, .in-seed-weight");
@@ -4753,7 +4753,7 @@ document.getElementById("clear-all").addEventListener("click", function(){
   } else {
     rowsEl.innerHTML = ""; rowSeq = 0;
   }
-  addRows(currentMode === "mail" ? 10 : 1, currentMode);
+  addRows(10, currentMode);
   recalcAll();
 });
 /* 日付が変わったらお届け予定日も今日基準で再計算する */
