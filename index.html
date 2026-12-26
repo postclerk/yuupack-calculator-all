@@ -4659,5 +4659,191 @@ setInterval(function(){
   }
 }, 60000);
 </script>
+
+<!-- 画面テンキー（タブレットPCモード）: 郵便番号・金額・重さ欄をタップしたとき、
+     パソコン側（OS）のキーボードの代わりに画面内のテンキーで入力する。
+     レジ内蔵版ではレジ側の表示モード（localStorage display_mode_v1）に連動し、
+     全国版単体ではツールバーのボタンで切り替える。デスクトップでは従来どおり。 -->
+<style>
+#calc-tenkey{position:fixed;right:12px;bottom:88px;z-index:400;width:min(340px,calc(100vw - 24px));background:#fff;border:2px solid #c0392b;border-radius:14px;box-shadow:0 10px 32px rgba(0,0,0,.35);padding:10px;display:none;touch-action:manipulation}
+#calc-tenkey.open{display:block}
+.calc-tenkey-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;padding:0 2px}
+.calc-tenkey-label{font-weight:bold;color:#c0392b;font-size:16px;white-space:nowrap}
+.calc-tenkey-value{font-size:28px;font-weight:bold;text-align:right;min-height:36px;overflow:hidden}
+.calc-tenkey-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#calc-tenkey button{min-height:58px;font-size:22px;font-weight:bold;border-radius:10px;padding:8px 4px;border:1.5px solid #bbb;background:#fff;cursor:pointer}
+#calc-tenkey button:active{background:#fdecea}
+#calc-tenkey .calc-tenkey-ok{background:#c0392b;color:#fff;border-color:#c0392b;font-size:18px}
+#calc-tenkey .calc-tenkey-sub{font-size:16px;background:#f6f6f6}
+input.calc-tenkey-active{outline:3px solid #e67e22!important;outline-offset:1px;background:#fff8e1!important}
+#calc-tenkey-toggle{min-height:40px;padding:7px 14px;border-radius:10px;border:1.5px solid #999;background:#fff;font-weight:bold;cursor:pointer}
+body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc-tenkey-mode .origin-control input,body.calc-tenkey-mode .origin-control select,body.calc-tenkey-mode .combo-amount-row input{min-height:48px;font-size:16px}
+@media(max-width:700px){#calc-tenkey{right:8px;left:8px;bottom:150px;width:auto}}
+@media print{#calc-tenkey,#calc-tenkey-toggle{display:none!important}}
+</style>
+<script>
+(function(){
+  var KEY='display_mode_v1';
+  var embedded=false;
+  try{embedded=window.parent&&window.parent!==window}catch(e){embedded=true}
+  var tablet=false;
+  try{tablet=localStorage.getItem(KEY)==='tablet'}catch(e){}
+  var target=null,fresh=false,el=null;
+  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,#combo-amount,.in-cash-weight,.in-other-weight,.in-seed-weight';
+  function kindOf(t){
+    if(t.id==='origin-zip'||t.classList.contains('in-zip'))return 'zip';
+    if(/weight/.test(t.className))return 'weight';
+    return 'amount';
+  }
+  function labelOf(t){
+    if(t.id==='origin-zip')return '差出郵便番号';
+    if(t.id==='combo-amount')return '金額';
+    var f=t.closest?t.closest('.field'):null;
+    var lab=f?f.querySelector('label'):null;
+    return lab?lab.textContent.trim():'数字入力';
+  }
+  function syncInputs(){
+    document.body.classList.toggle('calc-tenkey-mode',tablet);
+    document.querySelectorAll(SEL).forEach(function(t){
+      if(tablet){t.readOnly=true;t.setAttribute('inputmode','none');t.dataset.calcTenkey='1'}
+      else if(t.dataset.calcTenkey){t.readOnly=false;t.setAttribute('inputmode','numeric');delete t.dataset.calcTenkey}
+    });
+    var b=document.getElementById('calc-tenkey-toggle');
+    if(b){var bt=tablet?'🖥 キーボード入力に切替':'📱 テンキー入力に切替';if(b.textContent!==bt)b.textContent=bt}
+    if(!tablet)hide();
+  }
+  function build(){
+    if(el)return el;
+    el=document.createElement('div');el.id='calc-tenkey';
+    el.setAttribute('role','group');el.setAttribute('aria-label','テンキー');
+    el.innerHTML='<div class="calc-tenkey-head"><span class="calc-tenkey-label" id="calc-tenkey-label"></span>'
+      +'<span class="calc-tenkey-value" id="calc-tenkey-value"></span></div>'
+      +'<div class="calc-tenkey-grid" id="calc-tenkey-grid"></div>';
+    el.addEventListener('pointerdown',function(e){e.preventDefault()});
+    document.body.appendChild(el);
+    return el;
+  }
+  function renderKeys(){
+    var kind=kindOf(target);
+    var special=kind==='zip'?'-':(kind==='weight'?'.':'000');
+    var keys=['7','8','9','back','4','5','6','clear','1','2','3',special,'0','00','ok','close'];
+    var labels={back:'⌫',clear:'クリア',ok:'確定',close:'閉じる'};
+    var grid=document.getElementById('calc-tenkey-grid');
+    grid.innerHTML=keys.map(function(k){
+      var cls=k==='ok'?'calc-tenkey-ok':((k==='back'||k==='clear'||k==='close')?'calc-tenkey-sub':'');
+      return '<button type="button" data-calc-tenkey-key="'+k+'" class="'+cls+'">'+(labels[k]||k)+'</button>';
+    }).join('');
+    grid.querySelectorAll('[data-calc-tenkey-key]').forEach(function(b){
+      b.addEventListener('click',function(){press(b.dataset.calcTenkeyKey)});
+    });
+  }
+  function refresh(){
+    if(!el||!target)return;
+    document.getElementById('calc-tenkey-label').textContent=labelOf(target);
+    document.getElementById('calc-tenkey-value').textContent=target.value||'';
+  }
+  function setValue(v){
+    target.value=v;
+    target.dispatchEvent(new Event('input',{bubbles:true}));
+    refresh();
+  }
+  function open(t){
+    if(!tablet||!t||t.disabled)return;
+    if(target===t&&el&&el.classList.contains('open'))return;
+    if(target&&target!==t)confirmTarget(false);
+    if(target)target.classList.remove('calc-tenkey-active');
+    target=t;fresh=true;
+    build();renderKeys();refresh();
+    t.classList.add('calc-tenkey-active');
+    el.classList.add('open');
+  }
+  function hide(){
+    if(target)target.classList.remove('calc-tenkey-active');
+    target=null;fresh=false;
+    if(el)el.classList.remove('open');
+  }
+  function confirmTarget(blur){
+    if(!target)return;
+    var t=target;
+    t.dispatchEvent(new Event('change',{bubbles:true}));
+    if(blur&&document.activeElement===t)t.blur();
+  }
+  function press(k){
+    if(!target||!document.contains(target)){hide();return}
+    if(k==='close'){confirmTarget(true);hide();return}
+    if(k==='ok'){confirmTarget(true);hide();return}
+    var kind=kindOf(target);
+    var cur=fresh?'':String(target.value||'');
+    fresh=false;
+    if(k==='clear'){setValue('');return}
+    if(k==='back'){setValue(cur.slice(0,-1));return}
+    if(kind==='zip'){
+      var digits=cur.replace(/[^0-9]/g,'');
+      if(k==='-'){
+        if(digits.length===3)setValue(digits+'-');
+        return;
+      }
+      digits=(digits+k).slice(0,7);
+      setValue(digits.length>3?digits.slice(0,3)+'-'+digits.slice(3):digits);
+      return;
+    }
+    if(kind==='weight'){
+      if(k==='.'){
+        if(cur.indexOf('.')>=0)return;
+        setValue((cur||'0')+'.');return;
+      }
+      var w=(cur+k).replace(/^0+(?=\d)/,'');
+      if(w.replace(/[^0-9]/g,'').length>7)return;
+      setValue(w);return;
+    }
+    var a=(cur.replace(/[^0-9]/g,'')+k).replace(/^0+(?=\d)/,'').slice(0,8);
+    setValue(a);
+  }
+  document.addEventListener('focusin',function(e){
+    if(tablet&&e.target.matches&&e.target.matches(SEL))open(e.target);
+  });
+  document.addEventListener('click',function(e){
+    if(tablet&&e.target.matches&&e.target.matches(SEL))open(e.target);
+  });
+  document.addEventListener('pointerdown',function(e){
+    if(!tablet||!target)return;
+    if(el&&el.contains(e.target))return;
+    if(e.target===target)return;
+    if(e.target.matches&&e.target.matches(SEL))return; /* focusinで切り替わる */
+    confirmTarget(false);hide();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(!tablet||!target||e.target!==target)return;
+    if(/^[0-9]$/.test(e.key)||e.key==='-'||e.key==='.'){e.preventDefault();press(e.key)}
+    else if(e.key==='Backspace'){e.preventDefault();press('back')}
+    else if(e.key==='Enter'){e.preventDefault();press('ok')}
+    else if(e.key==='Escape'){e.preventDefault();press('close')}
+  },true);
+  /* 行の追加・削除や損害要償額欄の有効/無効に追従する */
+  new MutationObserver(function(){syncInputs()}).observe(document.body,
+    {childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+  /* レジ側で表示モードを切り替えたら、開いている料金計算にも反映する */
+  window.addEventListener('storage',function(e){
+    if(e.key===KEY){tablet=e.newValue==='tablet';syncInputs()}
+  });
+  /* 全国版単体では切り替えボタンを出す（レジ内蔵版はレジ側のボタンで切り替える） */
+  if(!embedded){
+    var bar=document.querySelector('.toolbar');
+    if(bar){
+      var btn=document.createElement('button');
+      btn.type='button';btn.id='calc-tenkey-toggle';
+      btn.title='タブレットで郵便番号・金額・重さを画面のテンキーで入力する';
+      btn.addEventListener('click',function(){
+        tablet=!tablet;
+        try{localStorage.setItem(KEY,tablet?'tablet':'desktop')}catch(e){}
+        syncInputs();
+      });
+      bar.appendChild(btn);
+    }
+  }
+  syncInputs();
+})();
+</script>
+
 </body>
 </html>
