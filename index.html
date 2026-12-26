@@ -2890,6 +2890,7 @@ function recalcCash(card){
    一般書留は基本料金に480円加算（損害要償額10万円まで）、
    10万円を超える分は5万円ごとに23円加算（上限500万円）。
    配達証明は一般書留とした郵便物に限り、差出時に350円加算する。
+   普通便は書留料なしで基本料金のみ。
    基本料金・速達・配達日指定は現金書留と同じ。 */
 function addOtherRow(){
   otherRowSeq++;
@@ -2936,7 +2937,8 @@ function addOtherRow(){
     ["kan", "簡易書留（＋350円）"],
     ["tokutei", "特定記録（＋210円）"],
     ["ippan", "一般書留（＋480円〜）"],
-    ["haitatsu", "配達証明（一般書留＋350円）"]
+    ["haitatsu", "配達証明（一般書留＋350円）"],
+    ["futsuu", "普通便（書留料なし）"]
   ]);
 
   var amount = el("input"); amount.className = "in-other-amount";
@@ -3063,7 +3065,8 @@ function recalcOther(card){
   var serviceFee = type === "kan" ? 350
     : type === "tokutei" ? 210
     : type === "ippan" ? generalFee
-    : generalFee + 350;
+    : type === "haitatsu" ? generalFee + 350
+    : 0;
   var expressFee = !express ? 0 : (weight <= 250 ? 300 : weight <= 1000 ? 400 : 690);
   var dateFee = dateOpt === "weekday" ? 42 : dateOpt === "holiday" ? 270 : 0;
   var total = base + serviceFee + expressFee + dateFee;
@@ -3088,6 +3091,8 @@ function recalcOther(card){
     parts.push("書留料（簡易書留） " + yen(350) + "（損害要償額5万円まで）");
   } else if (type === "tokutei") {
     parts.push("特定記録料 " + yen(210));
+  } else if (type === "futsuu") {
+    /* 普通便は書留料なし。基本料（＋速達料・配達日指定料）だけを表示する。 */
   } else {
     parts.push("書留料（一般書留） " + yen(generalFee) +
       (overUnits
@@ -3110,6 +3115,8 @@ function recalcOther(card){
     ? "特定記録は引受けを記録するもので、損害賠償はありません。　"
     : type === "haitatsu"
     ? "配達証明は一般書留とする必要があります（書留料（一般書留）を含めて計算しています）。差出後に請求する場合は480円です。　"
+    : type === "futsuu"
+    ? "普通便は書留料なしで、基本料（＋速達料・配達日指定料）で計算しています。　"
     : "損害要償額は、内容品の時価を超えて申し出ることはできません（上限500万円）。　";
   bd.appendChild(document.createTextNode(
     "速達と配達日指定は併用できません。" + note));
@@ -3117,11 +3124,15 @@ function recalcOther(card){
     ? "日本郵便公式「配達証明」↗"
     : type === "tokutei"
     ? "日本郵便公式「オプションサービス料金表」↗"
+    : type === "futsuu"
+    ? "日本郵便公式「主な郵便・荷物サービス 比較表」↗"
     : "日本郵便公式「書留」↗");
   a.href = type === "haitatsu"
     ? "https://www.post.japanpost.jp/service/send/domestic/option/haitatsu"
     : type === "tokutei"
     ? "https://www.post.japanpost.jp/send/domestic/charge/list/option.html"
+    : type === "futsuu"
+    ? "https://www.post.japanpost.jp/service/send/domestic/list"
     : "https://www.post.japanpost.jp/service/send/domestic/option/kakitome";
   a.target = "_blank"; a.rel = "noopener";
   bd.appendChild(a);
