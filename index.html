@@ -5037,6 +5037,8 @@ body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc
     if(k==='ok'){confirmTarget(true);hide();return}
     var kind=kindOf(target);
     var cur=fresh?'':String(target.value||'');
+    /* 00・000は、欄に既に数字がある状態で最初に押しても消さずに後ろへ付ける */
+    if(fresh&&(k==='00'||k==='000')&&/[1-9]/.test(String(target.value||'')))cur=String(target.value||'');
     fresh=false;
     if(k==='clear'){setValue('');return}
     if(k==='back'){setValue(cur.slice(0,-1));return}
