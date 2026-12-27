@@ -327,6 +327,31 @@
     .fields.cash-fields .f-cash-envelope{grid-column:span 7}
     .fields.cash-fields .f-count{grid-column:span 5}
   }
+  /* 重さ欄：プルダウンでも直接入力でもできる（▼で候補、数字はそのまま打てる） */
+  .weight-combo{position:relative;min-width:0}
+  .weight-combo input{width:100%;padding-right:36px !important}
+  .weight-combo-btn{
+    position:absolute;right:3px;top:50%;transform:translateY(-50%);
+    width:30px;height:calc(100% - 6px);min-height:32px;padding:0;
+    border:0;border-left:1px solid var(--field-line);border-radius:0 8px 8px 0;
+    background:transparent;color:var(--sub);font-size:13px;cursor:pointer;
+  }
+  .weight-combo-btn:hover{color:var(--accent)}
+  .weight-combo-menu{
+    position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;
+    max-height:240px;overflow-y:auto;background:var(--card);
+    border:1.5px solid var(--field-line);border-radius:10px;
+    box-shadow:0 10px 28px rgba(0,0,0,.28);padding:4px;display:none;
+  }
+  .weight-combo.open .weight-combo-menu{display:block}
+  .weight-combo-menu button{
+    display:block;width:100%;text-align:left;padding:9px 10px;border:0;
+    border-radius:7px;background:transparent;color:var(--ink);
+    font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;
+  }
+  .weight-combo-menu button:hover,.weight-combo-menu button:focus-visible{
+    background:var(--field);color:var(--accent);outline:none;
+  }
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
   /* 差出地（全国版）：都道府県＋郵便番号。現金書留・その他書留・第４種は全国一律料金のため隠す */
   .origin-control{
@@ -2343,6 +2368,7 @@ document.getElementById("gate-form").addEventListener("submit", function(ev){
       document.getElementById("totalbar").style.display = "block";
       if (!document.querySelector(".row-card")) { addRows(10); }
       recalcAll(); /* まず埋め込み値で即表示する（通信は待たない） */
+      focusFirstField(); /* No.1の郵便番号欄を選択した状態で始める */
       startDelayCheck(); /* 裏で運行情報PDFを確認し、該当地域なら右下にアラート表示 */
       /* 料金の公式確認は少し遅らせ、中継への同時アクセスを避ける */
       setTimeout(startFareOnlineCheck, 600);
@@ -2479,6 +2505,66 @@ function setMuni(card, muniKey, displayText){
   disp.title = text;
 }
 
+/* 重さ欄を「プルダウンでも直接入力でも」できる形にする。
+   ▼ボタンで候補を開き、数字は欄へそのまま打てる。
+   候補を選ぶと入力欄へ入り、input/change を出して再計算させる */
+function enhanceWeightCombo(input, options){
+  if (!input || !input.parentNode || input.dataset.weightCombo) return input;
+  input.dataset.weightCombo = "1";
+  var wrap = el("div", "weight-combo");
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  var btn = el("button", "weight-combo-btn", "▼");
+  btn.type = "button";
+  btn.title = "重さの候補から選ぶ（直接入力もできます）";
+  btn.setAttribute("aria-label", "重さの候補から選ぶ");
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  var menu = el("div", "weight-combo-menu");
+  menu.setAttribute("role", "listbox");
+  options.forEach(function(opt){
+    var item = el("button", null, opt);
+    item.type = "button";
+    item.setAttribute("role", "option");
+    item.addEventListener("click", function(){
+      input.value = opt;
+      closeMenu();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      input.focus();
+      if (input.select) { try { input.select(); } catch (e) {} }
+    });
+    menu.appendChild(item);
+  });
+  function closeMenu(){
+    wrap.classList.remove("open");
+    btn.setAttribute("aria-expanded", "false");
+  }
+  btn.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    var open = wrap.classList.toggle("open");
+    btn.setAttribute("aria-expanded", String(open));
+  });
+  input.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape") closeMenu();
+  });
+  document.addEventListener("pointerdown", function(ev){
+    if (!wrap.contains(ev.target)) closeMenu();
+  });
+  wrap.appendChild(btn);
+  wrap.appendChild(menu);
+  return input;
+}
+/* 全てのタブで、開いたときにNo.1の一番左の入力欄を選択する */
+function focusFirstField(){
+  var container = (typeof activeRowsEl === "function") ? activeRowsEl() : null;
+  var card = container ? container.querySelector(".row-card") : null;
+  if (!card) return;
+  var input = card.querySelector(".fields input, .fields select");
+  if (!input) return;
+  input.focus();
+  if (input.select) { try { input.select(); } catch (e) {} }
+}
 function addRow(){
   rowSeq++;
   var card = el("section", "row-card");
@@ -2560,11 +2646,15 @@ function addRow(){
   });
   field("f-multi", "同一・複数", multi);
 
-  var weight = el("select"); weight.className = "in-weight";
-  [["なし","なし（25kgまで）"],["heavy","25kg以上（１日追加）"]].forEach(function(v){
-    var op = el("option", null, v[1]); op.value = v[0]; weight.appendChild(op);
-  });
+  var weight = el("input"); weight.className = "in-weight";
+  weight.type = "text"; weight.inputMode = "decimal";
+  weight.value = "なし（25kgまで）";
+  weight.placeholder = "例）30kg";
+  weight.autocomplete = "off";
+  weight.setAttribute("aria-label", "重量（kgを直接入力、または候補から選択）");
   field("f-weight", "重量", weight);
+  enhanceWeightCombo(weight, ["なし（25kgまで）", "25kg以上（１日追加）",
+    "10kg", "15kg", "20kg", "25kg", "30kg"]);
 
   addCountField(card, field);
   card.appendChild(fields);
@@ -2586,9 +2676,11 @@ function addRow(){
     setMuni(card, ""); /* 市区町村は郵便番号で再判定するまで未判定に戻す */
     recalc(card);
   });
-  [multi, weight, size].forEach(function(c){
+  [multi, size].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
   });
+  weight.addEventListener("input", function(){ recalc(card); });
+  weight.addEventListener("change", function(){ recalc(card); });
   addr.addEventListener("input", function(){
     parseAddress(card, addr.value);
     recalc(card);
@@ -2817,6 +2909,8 @@ function addCashRow(){
   weight.placeholder = "例）50"; weight.value = "50";
   weight.autocomplete = "off";
   field("f-cash-weight", "重さ（g）", weight);
+  enhanceWeightCombo(weight, ["25","50","75","100","150","200","250",
+    "300","400","500","750","1000","2000","4000"]);
 
   var express = selectOf("in-cash-express", "速達", [
     ["no", "なし"], ["yes", "あり"]
@@ -3049,6 +3143,8 @@ function addOtherRow(){
   weight.placeholder = "例）50"; weight.value = "50";
   weight.autocomplete = "off";
   field("f-other-weight", "重さ（g）", weight);
+  enhanceWeightCombo(weight, ["25","50","75","100","150","200","250",
+    "300","400","500","750","1000","2000","4000"]);
 
   var express = selectOf("in-other-express", "速達", [
     ["no", "なし"], ["yes", "あり"]
@@ -3295,6 +3391,8 @@ function addSeedRow(){
   weight.placeholder = "例）80";
   weight.autocomplete = "off";
   field("f-seed-weight", "重さ（g・梱包込み）", weight);
+  enhanceWeightCombo(weight, ["50","75","100","150","200","300","400",
+    "500","600","700","800","900","1000"]);
 
   var record = selectOf("in-seed-record", "記録・書留", [
     ["no", "なし"],
@@ -3667,6 +3765,8 @@ function setMode(mode){
     /* 日数検索はゆうパック画面の入力と連動させない */
   }
   recalcAll();
+  /* 開いたタブはNo.1の一番左の入力欄を選択した状態で始める */
+  focusFirstField();
 }
 /* ===== 差出地（全国版） =====
    都道府県で料金と航空搭載を、郵便番号でお届け日数を決める。
@@ -4493,7 +4593,16 @@ function recalcYu(card){
   var sizeValue = card.querySelector(".in-size").value;
   var size = sizeValue ? Number(sizeValue) : null;
   var multi = card.querySelector(".in-multi").value;
-  var heavy = card.querySelector(".in-weight").value === "heavy";
+  var weightText = card.querySelector(".in-weight").value
+    .replace(/[０-９]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    });
+  var weightKg = parseFloat(weightText.replace(/[^0-9.]/g, ""));
+  /* 重量は候補（なし／25kg以上）でも、kgの直接入力でも判定する。
+     25kg以上で重量加算とお届け＋1日（従来の表示どおり） */
+  var heavy = weightText.indexOf("なし") !== 0 &&
+    (weightText.indexOf("25kg以上") !== -1 ||
+     (isFinite(weightKg) && weightKg >= 25));
   var zipDigits = card.querySelector(".in-zip").value.replace(/[^0-9]/g, "");
 
   var badge = card.querySelector(".badge");
@@ -4800,6 +4909,7 @@ document.getElementById("clear-all").addEventListener("click", function(){
   }
   addRows(10, currentMode);
   recalcAll();
+  focusFirstField();
 });
 /* 日付が変わったらお届け予定日も今日基準で再計算する */
 var lastDateStr = new Date().toDateString();
@@ -4841,7 +4951,7 @@ body.calc-tenkey-mode .field input,body.calc-tenkey-mode .field select,body.calc
   var tablet=false;
   try{tablet=localStorage.getItem(KEY)==='tablet'}catch(e){}
   var target=null,fresh=false,el=null;
-  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,.in-combo-amount,.in-count,.in-cash-weight,.in-other-weight,.in-seed-weight';
+  var SEL='#origin-zip,.in-zip,.in-amount,.in-other-amount,.in-seed-amount,.in-combo-amount,.in-count,.in-weight,.in-cash-weight,.in-other-weight,.in-seed-weight';
   function kindOf(t){
     if(t.id==='origin-zip'||t.classList.contains('in-zip'))return 'zip';
     if(/weight/.test(t.className))return 'weight';
