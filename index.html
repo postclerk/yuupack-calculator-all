@@ -288,13 +288,13 @@
   }
   /* 現金書留画面：金額・区分・重さ・オプション */
   .fields.cash-fields{
-    grid-template-columns:minmax(0,1.25fr) minmax(0,1.35fr) minmax(0,.75fr)
-      minmax(0,.8fr) minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.6fr);
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.75fr)
+      minmax(0,.8fr) minmax(0,1.05fr) minmax(0,.85fr) minmax(0,1.45fr) minmax(0,.6fr);
   }
   /* その他書留画面：種類・損害要償額・区分・重さ・オプション */
   .fields.other-fields{
-    grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.15fr)
-      minmax(0,.65fr) minmax(0,.7fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.55fr);
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1fr)
+      minmax(0,.65fr) minmax(0,.7fr) minmax(0,.95fr) minmax(0,1.45fr) minmax(0,.55fr);
   }
   .cash-card .cash-error,.other-card .other-error,.seed-card .seed-error,.third-card .third-error{
     margin-top:7px;font-size:14.5px;font-weight:800;color:var(--accent);
@@ -304,12 +304,12 @@
   .seed-card .seed-error.show,.third-card .third-error.show{display:block}
   /* 第４種郵便（種子等）画面：重さ・記録/書留・損害要償額・速達・本人限定 */
   .fields.seed-fields{
-    grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr) minmax(0,1.25fr)
-      minmax(0,.85fr) minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,.6fr);
+    grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1.1fr)
+      minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.45fr) minmax(0,.6fr);
   }
   .fields.third-fields{
-    grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1.3fr)
-      minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,.55fr);
+    grid-template-columns:minmax(0,1.4fr) minmax(0,.75fr) minmax(0,1.15fr)
+      minmax(0,1.05fr) minmax(0,.75fr) minmax(0,.9fr) minmax(0,1.45fr) minmax(0,.5fr);
   }
   @media (max-width:760px){
     .fields.seed-fields{grid-template-columns:repeat(12,minmax(0,1fr))}
@@ -318,7 +318,19 @@
     .fields.seed-fields .f-seed-amount{grid-column:span 12}
     .fields.seed-fields .f-seed-express{grid-column:span 4}
     .fields.seed-fields .f-seed-id{grid-column:span 4}
+    .fields.seed-fields .f-dest-zip{grid-column:span 8}
     .fields.seed-fields .f-count{grid-column:span 4}
+  }
+  @media (max-width:760px){
+    .fields.third-fields{grid-template-columns:repeat(12,minmax(0,1fr))}
+    .fields.third-fields .f-third-kind{grid-column:span 12}
+    .fields.third-fields .f-third-weight{grid-column:span 5}
+    .fields.third-fields .f-third-record{grid-column:span 7}
+    .fields.third-fields .f-third-amount{grid-column:span 12}
+    .fields.third-fields .f-third-express{grid-column:span 4}
+    .fields.third-fields .f-third-id{grid-column:span 4}
+    .fields.third-fields .f-dest-zip{grid-column:span 8}
+    .fields.third-fields .f-count{grid-column:span 4}
   }
   @media (max-width:760px){
     .fields.other-fields{grid-template-columns:repeat(12,minmax(0,1fr))}
@@ -328,6 +340,7 @@
     .fields.other-fields .f-other-weight{grid-column:span 5}
     .fields.other-fields .f-other-express{grid-column:span 4}
     .fields.other-fields .f-other-date{grid-column:span 4}
+    .fields.other-fields .f-dest-zip{grid-column:span 8}
     .fields.other-fields .f-count{grid-column:span 4}
   }
   @media (max-width:760px){
@@ -338,6 +351,7 @@
     .fields.cash-fields .f-cash-express{grid-column:span 6}
     .fields.cash-fields .f-cash-date{grid-column:span 6}
     .fields.cash-fields .f-cash-envelope{grid-column:span 7}
+    .fields.cash-fields .f-dest-zip{grid-column:span 7}
     .fields.cash-fields .f-count{grid-column:span 5}
   }
   /* 重さ欄：プルダウンでも直接入力でもできる（▼で候補、数字はそのまま打てる） */
@@ -503,8 +517,10 @@
     display:grid;gap:7px 10px;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.65fr);
   }
-  .field{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .field{display:flex;flex-direction:column;gap:3px;min-width:0;justify-content:flex-end}
   .field label{font-size:12px;line-height:1.3;font-weight:700;color:var(--sub);overflow-wrap:anywhere}
+  /* あて先郵便番号のラベルは1行に収め、入力欄の段を崩さない */
+  .field.f-dest-zip label{white-space:nowrap}
   .field input,.field select{
     min-height:40px;padding:6px 11px;font-size:16px;width:100%;min-width:0;max-width:100%;
     background:var(--field);border:1.5px solid var(--field-line);border-radius:10px;
@@ -690,7 +706,7 @@
      損害要償額などの欄が広がったり右へはみ出したりしないようにする */
   @media (min-width:761px) and (max-width:1100px){
     .fields,.fields.cash-fields,.fields.other-fields,.fields.seed-fields,
-    .fields.mail-fields{grid-template-columns:repeat(12,minmax(0,1fr))}
+    .fields.third-fields,.fields.mail-fields{grid-template-columns:repeat(12,minmax(0,1fr))}
     .f-zip{grid-column:span 4}.f-pref{grid-column:span 4}.f-muni{grid-column:span 4}
     .f-size{grid-column:span 4}.f-multi{grid-column:span 3}
     .f-weight{grid-column:span 3}.fields .f-count{grid-column:span 2}
@@ -701,23 +717,34 @@
     .fields.cash-fields .f-amount{grid-column:span 4}
     .fields.cash-fields .f-cash-kind{grid-column:span 5}
     .fields.cash-fields .f-cash-weight{grid-column:span 3}
-    .fields.cash-fields .f-cash-express{grid-column:span 3}
-    .fields.cash-fields .f-cash-date{grid-column:span 4}
-    .fields.cash-fields .f-cash-envelope{grid-column:span 3}
+    .fields.cash-fields .f-cash-express{grid-column:span 2}
+    .fields.cash-fields .f-cash-date{grid-column:span 3}
+    .fields.cash-fields .f-cash-envelope{grid-column:span 2}
+    .fields.cash-fields .f-dest-zip{grid-column:span 3}
     .fields.cash-fields .f-count{grid-column:span 2}
     .fields.other-fields .f-other-type{grid-column:span 4}
     .fields.other-fields .f-other-amount{grid-column:span 4}
     .fields.other-fields .f-other-kind{grid-column:span 4}
-    .fields.other-fields .f-other-weight{grid-column:span 3}
-    .fields.other-fields .f-other-express{grid-column:span 3}
-    .fields.other-fields .f-other-date{grid-column:span 4}
+    .fields.other-fields .f-other-weight{grid-column:span 2}
+    .fields.other-fields .f-other-express{grid-column:span 2}
+    .fields.other-fields .f-other-date{grid-column:span 3}
+    .fields.other-fields .f-dest-zip{grid-column:span 3}
     .fields.other-fields .f-count{grid-column:span 2}
     .fields.seed-fields .f-seed-weight{grid-column:span 3}
     .fields.seed-fields .f-seed-record{grid-column:span 5}
     .fields.seed-fields .f-seed-amount{grid-column:span 4}
-    .fields.seed-fields .f-seed-express{grid-column:span 4}
-    .fields.seed-fields .f-seed-id{grid-column:span 5}
+    .fields.seed-fields .f-seed-express{grid-column:span 2}
+    .fields.seed-fields .f-seed-id{grid-column:span 3}
+    .fields.seed-fields .f-dest-zip{grid-column:span 4}
     .fields.seed-fields .f-count{grid-column:span 3}
+    .fields.third-fields .f-third-kind{grid-column:span 6}
+    .fields.third-fields .f-third-weight{grid-column:span 2}
+    .fields.third-fields .f-third-record{grid-column:span 4}
+    .fields.third-fields .f-third-amount{grid-column:span 3}
+    .fields.third-fields .f-third-express{grid-column:span 2}
+    .fields.third-fields .f-third-id{grid-column:span 2}
+    .fields.third-fields .f-dest-zip{grid-column:span 3}
+    .fields.third-fields .f-count{grid-column:span 2}
     .row-card,.mail-card{overflow-x:hidden}
   }
 .kikaku-popup{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999}
@@ -3101,7 +3128,7 @@ function addDestZipField(card, field){
   zip.type = "text"; zip.inputMode = "numeric";
   zip.placeholder = "例）100-0001";
   zip.autocomplete = "postal-code";
-  field("f-dest-zip", "あて先郵便番号（日数表示用）", zip);
+  field("f-dest-zip", "あて先郵便番号（日数用）", zip);
   zip.addEventListener("input", function(){
     var digits = zip.value.replace(/[０-９]/g, function(c){
       return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
