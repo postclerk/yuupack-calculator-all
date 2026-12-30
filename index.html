@@ -584,12 +584,6 @@
     border:1.5px solid var(--air-ink);background:var(--air-ink);color:var(--card);
     font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap}
   .danger-check .dc-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .danger-check .dc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-  .danger-check .dc-chip{min-height:32px;padding:3px 11px;border-radius:999px;
-    border:1.5px solid var(--checking-line);background:var(--card);color:var(--air-ink);
-    font-size:13px;font-weight:700;cursor:pointer}
-  .danger-check .dc-chip:hover{border-color:var(--air-ink)}
-  .danger-check .dc-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .danger-check .dc-cands{display:none;margin-top:7px;border:1.5px solid var(--checking-line);
     border-radius:10px;overflow:hidden;background:var(--card)}
   .danger-check .dc-cands.show{display:block}
@@ -2656,27 +2650,6 @@ function buildDangerCheck(){
   form.appendChild(input); form.appendChild(btn);
   box.appendChild(form);
   box.appendChild(cands);
-  var chips = el("div", "dc-chips");
-  ["リチウム電池", "スプレー缶", "香水", "お酒", "化粧品"].forEach(function(name){
-    var chip = el("button", "dc-chip", name);
-    chip.type = "button";
-    chip.title = "「" + name + "」の判定を日本郵便公式の詳細ページで確認します";
-    chip.addEventListener("click", function(){
-      input.value = name;
-      renderCands();
-      /* チップは対応する品名の詳細ページへ直接開く（見つからなければ公式検索） */
-      var alias = { "リチウム電池": "リチウムイオン電池", "お酒": "酒" };
-      var list = dangerCandidates(alias[name] || name);
-      var nq = dangerNorm(alias[name] || name);
-      var exact = list.filter(function(it){
-        return dangerParts(it[1]).some(function(p){ return dangerNorm(p) === nq; });
-      });
-      if (exact.length) openDetail(exact[0]);
-      else openOfficial(name);
-    });
-    chips.appendChild(chip);
-  });
-  box.appendChild(chips);
   return box;
 }
 
