@@ -566,15 +566,14 @@
   .delay-alert .da-when{font-weight:800;color:var(--accent);font-size:15px}
   .delay-alert .da-src{margin-top:5px;font-size:12px;opacity:.85}
   .delay-alert .da-src a{color:inherit;font-weight:700}
-  /* 右下：お知らせ枠と、その下の航空危険物確認（航空搭載の行だけ） */
+  /* 右下：お知らせ枠。航空危険物簡易検索は画面上部（差出地の横）に常時1つ（B案） */
   .card-side{display:none;flex:0 1 430px;min-width:270px;margin-left:auto;
     flex-direction:column;gap:7px}
-  .row-card.is-air .card-side,
   .card-side:has(.delay-alert.show){display:flex}
   .card-side .delay-alert{flex:none;min-width:0;margin:0;width:100%}
-  .danger-check{display:none;background:var(--air-bg);border:1.5px solid var(--checking-line);
+  #danger-slot{flex:1 1 430px;min-width:280px}
+  .danger-check{background:var(--air-bg);border:1.5px solid var(--checking-line);
     border-radius:11px;padding:9px 12px;color:var(--air-ink);font-size:13.5px;line-height:1.5}
-  .row-card.is-air .danger-check{display:block}
   .danger-check .dc-head{font-size:15px;font-weight:800;margin-bottom:6px}
   .danger-check .dc-form{display:flex;gap:7px}
   .danger-check .dc-input{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 11px;
@@ -592,6 +591,16 @@
   .danger-check .dc-chip:hover{border-color:var(--air-ink)}
   .danger-check .dc-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .danger-check .dc-note{margin-top:6px;font-size:12px;opacity:.85}
+  .danger-check .dc-cands{display:none;margin-top:7px;border:1.5px solid var(--checking-line);
+    border-radius:10px;overflow:hidden;background:var(--card)}
+  .danger-check .dc-cands.show{display:block}
+  .danger-check .dc-cand{display:block;width:100%;text-align:left;padding:7px 11px;
+    border:0;border-top:1px solid var(--checking-line);background:transparent;
+    color:var(--ink);font-size:14px;cursor:pointer;line-height:1.4}
+  .danger-check .dc-cand:first-child{border-top:0}
+  .danger-check .dc-cand:hover,.danger-check .dc-cand.sel{background:var(--air-bg)}
+  .danger-check .dc-cand .dc-cat{font-size:11.5px;opacity:.75;margin-left:7px;white-space:nowrap}
+  .danger-check .dc-cand-none{padding:7px 11px;font-size:13px;opacity:.85}
   @media (max-width:760px){
     .card-foot{flex-direction:column;align-items:stretch}
     .delay-alert{flex:none;min-width:0;margin-left:0;width:100%}
@@ -749,6 +758,7 @@
              value="854-0068" aria-label="差出郵便番号" />
       <span class="origin-note" id="origin-note"></span>
     </div>
+    <div id="danger-slot"></div>
     <span class="row-count" id="row-count" aria-live="polite"></span>
     <span class="official-status" id="delay-status" aria-live="polite"></span>
   </div>
@@ -2515,47 +2525,170 @@ function yen(n){ return "¥" + n.toLocaleString("ja-JP"); }
 
 /* 航空搭載地域の行だけ、お知らせ枠の下に出す航空危険物の確認。
    公式ページは埋め込み表示できないため、品名を渡して別タブで開く */
+/* 品名候補の対応表（日本郵便公式「航空危険物等品名検索」の品名一覧から
+   2026-12-30に取得。品名と詳細ページ番号だけを持ち、判定（○△×・条件）は
+   埋め込まないため、判定が変わっても公式ページ側で最新が表示される。
+   品名の追加・変更で候補に出ない場合は、公式検索へのフォールバックで開く。
+   対応表は定期的に再取得して更新すること） */
+var DANGER_ITEMS_DATE = "2026-12-30";
+var DANGER_ITEMS = [[1,"IHコンロ/IH cooking heater","キッチン・調理家電"],[3,"アイメイク/アイシャドー/アイライナー/つけまつげ/アイプチ/二重のり/Eyeliner/Eye make up/Eyeshadow/Ｆalse eyelashes/Double eyelid tape","化粧品・化粧道具・メイク"],[4,"アイロン(コードレス)/Iron/Cordless iron","家事家電"],[5,"アクセサリー/Jewelry/Accessory","雑貨・衣類・装飾品"],[6,"アルカリ蓄電池(産業用)/Alkaline storage battery/Accumulator/（industrial）","電池・バッテリー"],[7,"アロマオイル/アロマキャンドル/Aroma oil/Aroma Candle","アロマ・お香・キャンドル"],[8,"アンプ(音響装置)/Amplifier","AV家電（ビジュアル・オーディオ）"],[10,"イヤホン/ヘッドホン(ワイヤレス・コードレスタイプ)/トラベルイヤホン/Earbud/Earphone・Headphone(Wireless Cordless)/Earphone guide","スマートフォン・携帯電話アクセサリー"],[13,"インクカートリッジ/インクリボン(テプラ)/プリンタインク/Printer ink cartridge/Printer ribbon/Printer ink","プリンタ・インク"],[14,"インクジェットプリンター/Inkjet printer","プリンタ・インク"],[12,"入れ歯（義歯）洗浄剤/入れ歯（義歯）安定剤/Denture cleaner/Denture stabilizer","デンタル・オーラルケア"],[9,"育毛剤/ヘアトニック/Hair tonic","整髪料・ヘアケア用品"],[11,"衣類/衣料品/Clothes","雑貨・衣類・装飾品"],[22,"ACアダプタ/AC-Adapter/(Wall wart)","その他（電子機器・部品・ライト等）"],[15,"ウーファー（ウーハー）/Woofer","AV家電（ビジュアル・オーディオ）"],[17,"ウェットティッシュ・タオル/Wet wipes/Towelette/Moist towelette/Baby wipes/Wet tissue","日用消耗品"],[18,"ウォーターサーバー/Water server","キッチン・調理家電"],[19,"うがい薬/Gargle medicine","のど・うがい"],[20,"浮き輪/Float","ダイビング・シュノーケル・水遊び"],[21,"腕時計/スマートウォッチ/Watch/Smart Watch","時計・スマートウオッチ"],[23,"AED(自動体外式除細動器)","電池・バッテリー"],[37,"LED（キャップライト・ライト)/LED light","その他（電子機器・部品・ライト等）"],[38,"LEDプロジェクター/LED projector","AV家電（ビジュアル・オーディオ）"],[24,"エアガン/エアソフトガン/Air soft","エアガン・モデルガン・サバゲー"],[25,"エアコン/エアコンガス/Air Conditioner/Air Conditioner gas","季節・空調家電"],[27,"エアコンプレッサー/Air Compressor","工具・工作機器"],[28,"エアバッグ(自動車部品)/Airbag Module","自動車用品・バイク用品"],[29,"エアブラシ/スプレーガン/Air brush/Spray gun","工具・工作機器"],[33,"エタノール/Ethanol","なし"],[34,"エッセンシャルオイル/Essential oil","化粧水・美容液・オイル・クリーム・ローション"],[39,"エンジン/Engine","自動車用品・バイク用品"],[40,"エンジンオイル(第3・第4石油類)/Motor oil","オイル・液体類"],[41,"オイルクーラー・ヒーター/Oil cooler/Oil heater","季節・空調家電"],[42,"オイル注入器・注油器/Oil Injector/Lubricator","自動車用品・バイク用品"],[26,"コンプレッサー/Compressor","工具・工作機器"],[31,"液体絆創膏/Liquid Bandage","鎮痛消炎剤・塗り薬・軟膏・湿布薬"],[36,"絵の具(絵具)/油絵具/Pigment/Painting Color/Oil painting","文房具・事務用品"],[49,"オートディスペンサー/Auto Dispenser","健康・リラックス・マッサージ用品"],[43,"オイルフィルター(自動車・オートバイ用品)/Oil filter","自動車用品・バイク用品"],[44,"オイルライター/Oil lighter","ライター・マッチ"],[48,"オクトパス(ダイビング用品)/Octopus","ダイビング・シュノーケル・水遊び"],[348,"おしりふきウォーマー/クイックウォーマー/Wipe warmer","家電類"],[50,"おもちゃ(玩具)/カプセルトイ/Toy/Capsule toy","フィギア・プラモデル・模型"],[52,"オルタネーター/Alternator","自動車用品・バイク用品"],[46,"お灸/moxibustion","健康・リラックス・マッサージ用品"],[47,"お香/Incense","アロマ・お香・キャンドル"],[54,"カーナビ/Automotive navigation system","自動車用品・バイク用品"],[51,"温度計/Thermometer","温度計・体温計・体重計・気圧計"],[347,"置物/Ornament/Object","インテリア・家具・収納"],[55,"カーワックス（液体状のもの含む）/スキー用ワックス/靴用ワックス/Car wax/Wax for skis/Wax for shoes","オイル・液体類"],[58,"カイロ（使い捨て・電熱式・エコ）/Disposable warmer","健康・リラックス・マッサージ用品"],[346,"カイロ（白金触媒式）/カイロ（オイル式）/Platinum catalytic pocket warmer/Oil type pocket warmer","健康・リラックス・マッサージ用品"],[62,"ガスコンロ/ガステーブル/ガスレンジ/ガス炊飯器/Stove burner/Gas range/Gas rice cooker","キッチン・調理家電"],[63,"ガスストーブ/ガスファンヒーター/Gas heater","季節・空調家電"],[64,"ガスボンベ・カセットボンベ/Gas bombe/Cassette bomb","アウトドア用品"],[65,"ガスライター/Gas lighter","ライター・マッチ"],[349,"ガス給湯器/ガス式瞬間湯沸かし器/Hot water supply/Water heater","季節・空調家電"],[66,"カセットコンロ・ガスバーナー/Stove burner/Gasburner","キッチン・調理家電"],[68,"ガソリンタンク(車両等のガソリン供給装置)/Gas tank/Gasoline tank","オイル・液体類"],[67,"ガソリン携行缶(ガソリンの保管・運搬容器)/Carrying cans","オイル・液体類"],[69,"ガソリン添加剤/エンジンオイル添加剤/Gasoline additives/Engine oil additives","オイル・液体類"],[73,"カメラ/アクションカメラ/Camera/Action camera","カメラ・レンズ"],[74,"カラオケ機器/Karaoke machine","AV家電（ビジュアル・オーディオ）"],[76,"乾電池(アルカリ、マンガン)/Dry battery","電池・バッテリー"],[61,"加湿器/Humidifier","季節・空調家電"],[59,"家具/Furniture","インテリア・家具・収納"],[71,"家電製品/Home appliances","家電"],[57,"懐中電灯/Flashlight","その他（電子機器・部品・ライト等）"],[78,"気圧計/Barometer","温度計・体温計・体重計・気圧計"],[70,"活水器/Active water purifier","健康・リラックス・マッサージ用品"],[350,"簡易トイレ/携帯トイレ/災害用トイレ/Portable toilet","簡易トイレ"],[72,"鞄/Bag","鞄・スーツケース"],[345,"キーホルダー/Keyholder","フィギア・プラモデル・模型"],[79,"キャブレター(自動車・オートバイ部品)/Carburetor/Motorcycle/motorbike parts","自動車用品・バイク用品"],[81,"キャンプ用品/Camping Equipment","アウトドア用品"],[82,"吸入器（気管支拡張薬）/Inhaler","医薬品・医薬部外品"],[84,"空気清浄機(除湿機能あり、なし)フィルター/Air cleaner/Filter for air cleaner","季節・空調家電"],[85,"空気電池/Air battery","電池・バッテリー"],[83,"金属粉/Metal Powder","金属粉"],[333,"魚粉/Fish meal","魚介類・水産加工品"],[53,"カーオーディオ/Car audio","自動車用品・バイク用品"],[88,"クラッカー/Crackers","花火・パーティーグッズ"],[89,"グラフィックボード/Graphic board","パソコン・PCパーツ"],[334,"グルーガン/Glue gun","工具・工作機器"],[90,"クレンジングオイル・クリーム・ジェル・パウダー/Cleansing oil/Cleansing cream/Cleansing gel/Cleansing powder","化粧水・美容液・オイル・クリーム・ローション"],[92,"ゲーム機用コントローラー/Game controller","ゲーム機"],[87,"口紅/リップグロス(リップカード)/Lipstick/Rouge//Lip gloss","化粧品・化粧道具・メイク"],[91,"照明/蛍光灯/Lighting/Fluorescent lamp","住宅設備家電（照明器具・警報機等）"],[86,"薬/医薬品/Medicine Disinfectant","医薬品・医薬部外品"],[98,"ケミカルライト/(サイリューム)/Chemical light/(Cyalume)","アウトドア用品"],[101,"コーティング剤(液)/Coating Solution","塗料・コーティング剤・接着剤"],[102,"光学機器/Optical instruments","カメラ・レンズ"],[168,"制汗剤/Antiperspirant","制汗剤"],[97,"化粧品/Cosmetic","化粧品・化粧道具・メイク"],[96,"化粧水/Toner/Lotion","化粧水・美容液・オイル・クリーム・ローション"],[93,"携帯型ゲーム機/Portable game machine","ゲーム機"],[94,"携帯型ミュージックプレーヤー/Portable audio player","AV家電（ビジュアル・オーディオ）"],[95,"携帯用酸素スプレー/Portable oxygen sprayer","アウトドア用品"],[99,"現金/商品券/Cash","現金・商品券"],[107,"ゴルフボール/Golfball","スポーツ用品"],[108,"コンタクト洗浄液/Contact lens cleanser","コンタクトレンズ・ケア商品"],[112,"コンデンサー(キャパシタ)電子部品/Capacitor","その他（電子機器・部品・ライト等）"],[114,"サーマルプリンタ（感熱式プリンター）/Thermal Printer","プリンタ・インク・トナー"],[111,"ヘアコンディショナー(リンス)/Conditioner","お風呂・入浴剤・バスケア"],[104,"小型酸素発生器/Oxygen generators chemical","理美容家電・健康器具"],[110,"昆虫の標本/Insect specimens","昆虫・標本"],[106,"米/Rice","食品"],[116,"酒/Liquor/Alcoholic beverages","飲料・酒"],[103,"香水/Perfume","香水・フレグランス"],[117,"サスペンション（自動車・オートバイ）／フロントフォーク（バイク用 ガスダンパーを含むもの。）/Suspension/Front fork","自動車用品・バイク用品"],[119,"サプリメント/Supplement","サプリメント"],[120,"サンオイル/Suntan lotion/Tanning oil","化粧水・美容液・オイル・クリーム・ローション"],[121,"シートベルト(自動車部品)/Seatbelt","自動車用品・バイク用品"],[122,"シートベルトプリテンショナー(自動車部品)/Seat-belt pretensioners","自動車用品・バイク用品"],[351,"在宅持続陽圧呼吸療法装置（CPAP）/Continuous Positive Airway Pressure","医療機器"],[118,"殺虫剤/防虫剤/殺鼠剤/Insecticide/Pesticide/Rodenticide","虫よけ・殺虫剤・捕虫器"],[123,"シールドバッテリー/Shield battery","自動車用品・バイク用品"],[124,"ジェネレーター(自動車部品)/Generator","自動車部品"],[133,"シャンプー/Shampoo","整髪料・ヘアケア用品"],[152,"ショックアブソーバー/Shock absorber","自動車用品・バイク用品"],[153,"シリカゲル(乾燥剤)/Silica gel","なし"],[158,"シンナー/Paint thinner","塗料・コーティング剤・接着剤"],[159,"スーツケース/Suitcase","鞄・スーツケース"],[135,"住宅用火災警報器/Fire alarm","住宅設備家電（照明器具・警報機等）"],[336,"柔軟剤/Softener","洗剤・柔軟剤・掃除用品"],[136,"樹脂/Resin","なし"],[352,"歯科技工物/歯科技工品/Dental prosthetics","デンタル・オーラルケア"],[160,"水酸化ナトリウム/Sodium hydroxide","なし"],[142,"浄水器/浄水器カートリッジ/Water filter/Cartridge for water filter","キッチン・調理家電"],[145,"消毒剤/除菌剤(アルコールを含まず、塩素酸塩(亜塩素酸ナトリウム等)を含む商品（殺菌用の消毒液など）)/Disinfectant/Antiseptic","洗剤・柔軟剤・掃除用品"],[144,"消毒剤/除菌剤(アルコールを含まず、次亜塩素酸を含むもの（殺菌用の消毒液など）)/Disinfectant/Antiseptic","洗剤・柔軟剤・掃除用品"],[143,"消毒剤/除菌剤(アルコールを成分とするもの)/Disinfectant/Antiseptic","洗剤・柔軟剤・掃除用品"],[139,"消火器/Fire extinguisher","その他"],[140,"消臭剤/Deodorants","洗剤・柔軟剤・掃除用品"],[335,"湿布薬/Compress/Poultice","鎮痛消炎剤・塗り薬・軟膏・湿布薬"],[137,"潤滑油・絶縁油/Lubricating oil/Lubricant/Grease/Insulating oil","オイル・液体類"],[157,"真空管/Vacuum tube","その他（電子機器・部品・ライト等）"],[141,"硝酸カリウム/Potassium nitrate","なし"],[126,"磁気ネックレス/Magnetic necklace","雑貨・衣類・装飾品"],[127,"磁石/Magnet","文房具・事務用品"],[131,"自動車・オートバイ部品/Car (Motorcycle/Motorbike) parts","自動車部品・バイク部品"],[130,"自動車用タイヤ/Tire","自動車部品"],[132,"自動車用ヘッドライト／自動車用テールランプ/Headlight for car/Taillight (tail lamp) for car","自動車部品"],[353,"自撮り棒/セルカ棒/Selfie stick","その他（電子機器・部品・ライト等）"],[129,"自転車部品/Bicycle parts","自転車部品"],[134,"重曹(炭酸水素ナトリウム)/baking soda","洗剤・柔軟剤・掃除用品"],[148,"除光液/Polish remover","ネイル・爪"],[150,"除湿剤/Dehumidifying agent","その他"],[149,"除湿機/Dehumidifier","季節・空調家電"],[151,"除草剤/Herbicide","園芸・園芸薬剤・植物活性剤"],[147,"食料品／食品/Food","食品"],[146,"食用オイル(サラダ油・オリーブオイル等)/Edible Oil/Salad oil/Olive oil","食用油"],[155,"飼料/A mixture of feeds/mixed feed","飼料・干し草・餌"],[167,"3Dプリンタ/3D Printers","プリンタ・インク・トナー"],[163,"スピーカー/スマートスピーカー/Speaker/Smart speaker","AV家電（ビジュアル・オーディオ）"],[164,"スプレー缶/Spray can","なし"],[165,"スマートバゲージ/Smartluggage","鞄・スーツケース"],[166,"スマートフォン(携帯電話)/Smart phone(Mobile phone)","スマートフォン・携帯電話アクセサリー"],[169,"整髪用ジェル/Hair gel","整髪料・ヘアケア用品"],[161,"水素生成器(発生器)/hydrogen generator","その他"],[176,"セメント/Cement","なし"],[181,"双眼鏡/Binoculars","カメラ・レンズ"],[182,"掃除シート/フローリングシート/Cleaning Sheet","洗剤・柔軟剤・クリーナー"],[175,"接着剤/Adhesive","塗料・コーティング剤・接着剤"],[170,"整髪料/Hair styling products","整髪料・ヘアケア用品"],[179,"洗剤/洗濯用洗剤/Cleanser/Detergent/Laundry detergent","洗剤・柔軟剤・クリーナー"],[177,"洗顔料/Face wash/Facial cleanser","洗顔"],[171,"清涼飲料水/Soft drink","飲料・酒"],[172,"生理用品/Sanitary items","日用消耗品"],[173,"石油ストーブ・ファンヒーター/Kerosene stove/Kerosene fan heater","季節・空調家電"],[174,"石鹸/Soap","洗剤・柔軟剤・掃除用品"],[354,"精密機器/Precision instrument","精密機器"],[178,"線香/Joss stick/Incense stick","その他"],[184,"ソーラー電池（太陽電池）/Solar cell/battery","電池・バッテリー"],[185,"ターボチャージャー(過給機)/Turbo charger","部品"],[186,"体温計/Clinical thermometer・Clinical thermometer","温度計・体温計・体重計・気圧計"],[183,"炭酸生成器/Carbonator","その他"],[187,"ダイビング用品・機材/BC、BCD(浮力調整装置)/ボンベ(タンク)/ダイビングライト(水中ライト)/レギュレータ/Utensils/Equipment for diving use/Tank、Bottle、Cylinder/Dive light/Regulator","ダイビング・シュノーケル・水遊び"],[189,"たばこ(紙・電子・加熱・水(シーシャ))/Cigarette/Electronic Cigarette/Heated cigarette/Waterpipe/Shisha/Hookah","たばこ・たばこ部品"],[192,"チェーンソー/Chainsaw","工具・工作機器"],[193,"チャイルドシート/Childseat","自動車用品"],[188,"卓球ボール(ピンポン玉)/Table tennis ball","スポーツ用品"],[190,"炭酸ガスカートリッジ、炭酸ガスシリンダー/Carbonic acid gas cartridge、/Carbon dioxide gas cylinder/","キッチン・調理家電"],[191,"炭酸バリウム/Barium carbonate","なし"],[337,"焚き火台/七輪/Fire pit/Japanese small charcoal grill","アウトドア用品"],[338,"脱毛剤/脱毛クリーム/除毛剤/Depilatory/Hair remover","ボディケア"],[198,"椿油/Tea seed oil/Tea oil","化粧水・美容液・オイル・クリーム・ローション"],[195,"注射器/Syringe","注射器"],[194,"着火剤・発火剤/Combustion improver","着火剤・発火剤・導火線"],[196,"調味料/Seasoning/Spice","調味料"],[199,"釣具、釣竿（電動リールのもの）、ルアー/Fishing rod/Fly rod, Fishing tackle,lure","アウトドア用品"],[197,"鎮痛消炎剤(液体・固体・スプレー)/Analgesics/Anti-inflammatory agent","鎮痛消炎剤・塗り薬・軟膏・湿布薬"],[200,"DVDプレーヤー(ポータブル)/DVD player/Portable DVD player","ブルーレイ・DVDプレイヤー"],[201,"デジタルフォトフレーム/Digital photo flame","デジタルフォトフレーム"],[202,"デジタルヘルスメーター(体重計)/Bathroom scale","温度計・体温計・体重計・気圧計"],[203,"テレビ(ポータブル)/Television/Portable television","テレビ・ビデオ"],[210,"トイガン/Toy gun","エアガン・モデルガン・サバゲー"],[211,"導火線/Fuse/Train","着火剤・発火剤・導火線"],[209,"電動工具(ドライバー、ドリル)/Electric tool","工具・工作機器"],[208,"電子たばこ部品(カトマイザー、アドマイザー、カートリッジ、リキッド、スティック)/Electronic Cigarette","たばこ・たばこ部品"],[207,"電子辞書/電卓/電子手帳/Electronic dictionary/Calculator/Electronic organizer","その他（電子機器・部品・ライト等）"],[204,"電気シェーバー(電動カミソリ)/Shaver/Electric razor","理美容家電・健康器具"],[205,"電気ストーブ/電気ファンヒーター/Electric stove","季節・空調家電"],[339,"電気毛布/Electric blanket","季節・空調家電"],[206,"電球/Electric light bulb","住宅設備家電（照明器具・警報機等）"],[217,"ドットインパクトプリンタ/Dot impact printer","プリンタ・インク・トナー"],[216,"トナーカートリッジ/Toner cartridge","プリンタ・インク・トナー"],[218,"ドライアイス/Dry ice","なし"],[219,"ドライフラワー/プリザーブドフラワー/ブーケ/造花/Dried flower /Preserved flowers/Bouquet","その他"],[220,"ドライブレコーダー/Drive recorder","自動車用品・バイク用品"],[221,"トラベルイヤホン/Earphone guide","AV家電（ビジュアル・オーディオ）"],[222,"トランクダンパー(自動車部品)/Damper/Oil Damper/Gas Damper","自動車部品・バイク部品"],[223,"トレーニングマシン/筋トレ器具(健康器具)/Muscletrainingequipment/Healthequipment/Training machines","スポーツ用品"],[224,"ドローン/Drone","ドローン・ラジコン機等"],[215,"時計/Clock","時計・スマートウオッチ"],[213,"灯油タンク(石油ストーブ等の灯油供給装置)/Kerosene tank","灯油タンク・ポリタンク"],[214,"灯油ポリタンク(灯油の保管・運搬容器)/Plastic container/","灯油タンク・ポリタンク"],[227,"軟膏/Ointment","鎮痛消炎剤・塗り薬・軟膏・湿布薬"],[226,"鉛蓄電池/Lead storage battery","電池・バッテリー"],[229,"ニッケルカドミウム蓄電池、ニカド電池/Nickel-cadmium storage battery","電池・バッテリー"],[228,"日用品/雑貨/Commodity/Goods","日用消耗品"],[234,"ゲーム機/Game console","ゲーム機"],[230,"ニッケル水素電池/Nickel-hydrogen/hydride cell/battery","電池・バッテリー"],[236,"ネイルオイル/ジェルネイル/Nail oil/gel nail","ネイル・爪"],[231,"乳液/Milky lotion","化粧水・美容液・オイル・クリーム・ローション"],[235,"人形/ぬいぐるみDoll/Stuffed toy/Soft toy","ぬいぐるみ・人形"],[232,"入浴剤/Bath additive","お風呂・入浴剤・バスケア"],[233,"尿素水/Urea aqueous","オイル・液体類"],[237,"ネックリング・クーラー(アイスリング)/Ice ring/neck cooler","冷却グッズ"],[240,"ハーバリウム(オイル)/スノードーム/Herbarium/Herbarium Oil/Snowdome","その他"],[239,"農薬/Agricultural chemicals","園芸・園芸薬剤・植物活性剤"],[355,"のり/糊/Glue","文房具・事務用品"],[241,"剥製(角・象牙含む)/Stuffing","インテリア・家具・収納"],[243,"パソコン(モニタ・パーツ)/タブレットPC/Personal computer/Parts of a personal computer","パソコン・PCパーツ"],[248,"パラグライダー/Paraglider","スカイスポーツ"],[249,"バランススクーター/電動スケートボード(セグウェイ・ホバーボード)/水中スクーター/Balancescooters/Electric Skateboards/Underwater Scooter","スクーター・キックボード類"],[251,"パルスオキシメーター/Pulse oximeter","理美容家電・健康器具"],[252,"ハロゲン電球/Halogen bulb","自動車用品"],[253,"ハンドクリーム/Hand cream","化粧水・美容液・オイル・クリーム・ローション"],[254,"ハンドル(自動車部品)/Handle","自動車部品"],[256,"ビール樽/ケグ/Keg","飲料・酒"],[257,"ビデオデッキ/VCR","テレビ・ビデオ"],[247,"刃物/包丁/剃刀/カッターナイフ/はさみ/のこぎり/Blades knife/kitchen knife/Cutter/Razor/Scissors/Saw","文房具・事務用品"],[245,"植物/花/苗/種子/Plant/Flower/Seedling/Seed","園芸・園芸薬剤・植物活性剤"],[356,"歯ブラシ/Toothbrush","デンタル・オーラルケア"],[250,"燻煙式殺虫剤/Insecticide Fumigator","虫よけ・殺虫剤・捕虫器"],[242,"爆竹/発炎筒/Firecrackers/Warning flare","花火・パーティーグッズ"],[244,"発動機/発電機（ガソリン式、リチウム電池式）ジェネレーター/Generator","工具・工作機器"],[246,"花火/Fire works/Firecrackers/Sparklers/Roman candles/Rocket","花火・パーティーグッズ"],[357,"ビーカー/フラスコ/スライドガラス/カバーガラス/Beaker/Flask/Slide Glass/Cover Glass","実験器具"],[265,"ファイアスターター/Flint","アウトドア用品"],[267,"ファクシミリ(FAX)/Facsimile","ファックス"],[258,"日焼け止め(クリーム・ローション)/Sunscreen/sunblock/Suntan lotion","化粧水・美容液・オイル・クリーム・ローション"],[263,"漂白剤/Bleach","洗剤・柔軟剤・クリーナー"],[262,"病原体/Virus/Pathogen","検査・検体・ワクチン・病原体等"],[260,"美容オイル(フェイスオイル)/Beauty oil/Cosmetic oil","化粧水・美容液・オイル・クリーム・ローション"],[261,"美容家電/beauty Home Appliance","理美容家電・健康器具"],[259,"美容液(フェイスクリーム/美容クリーム)/Serum","化粧水・美容液・オイル・クリーム・ローション"],[264,"肥料・液体肥料/園芸用品/Fertilizer/Gardening tools","園芸・園芸薬剤・植物活性剤"],[275,"BD(ブルーレイディスク)レコーダー/Blue-ray Disc recorder","ブルーレイ・DVDプレイヤー"],[268,"ファンデーション/パウダーファンデーション/フェイスパウダー/Foundation cream/Powder foundation/Face powder","化粧品・化粧道具・メイク"],[269,"フィギュア/Doll/Figure","フィギア・プラモデル・模型"],[270,"フェイスパック・マスク(シートパック・マスク)/Face pack//Face mask","化粧水・美容液・オイル・クリーム・ローション"],[271,"フカヒレ/Shark Fin","魚介類・水産加工品"],[273,"プリンター/Printer","プリンタ・インク・トナー"],[274,"プリンタートナー/Toner","プリンタ・インク・トナー"],[277,"ブレーキオイル/Break fluid","オイル・液体類"],[276,"ブレーキ部品・ユニット/Brake Parts/Brake Assembly/Brake Assy/Brake Unit","自動車部品・バイク部品"],[278,"プレイステーション/Play Station","ゲーム機"],[359,"フレグランスオイル/フレグランスミスト/Fragtance oil/Fragrance mist","香水・フレグランス"],[279,"プレゼント/ギフト/Present/Gift","カタログ・ギフト・プレゼント"],[281,"ヘアアイロン/ヘアドライヤー/Hair iron/hair dryer","理美容家電・健康器具"],[282,"ヘアカラー/ヘアマニキュア/Hair color/Hair manicure","整髪料・ヘアケア用品"],[272,"不凍液/Antifreeze","オイル・液体類"],[280,"文房具(文具・筆記具)/Stationery","文房具・事務用品"],[358,"風炉釜/Teakettle/Brazier","茶道具"],[113,"コンデンサー(自動車エアコンの冷却部品)/Condenser","自動車用品・バイク用品"],[283,"ヘアースプレー/Hair spray","整髪料・ヘアケア用品"],[340,"ヘアトリートメント（トリートメント）/Hair Treatment","整髪料・ヘアケア用品"],[284,"ペットフード/Pet food","飼料・干し草・餌"],[285,"ベビーオイル/Baby Oil","化粧水・美容液・オイル・クリーム・ローション"],[286,"ベビー用品/Baby goods","ベビー用品"],[287,"変圧器/Voltage inverter","その他（電子機器・部品・ライト等）"],[289,"放射能測定器/放射能濃度測定器/Radiation measuring instrument","その他（電子機器・部品・ライト等）"],[288,"芳香剤/ルームスプレー/ディフューザー/Air freshener/Room spray/Diffuser","雑貨・衣類・装飾品"],[341,"ボール/Ball","ボール遊び・球技"],[342,"ボイスレコーダー/Voice recorder","ボイスレコーダー"],[293,"ホットアイマスク(使い捨て・電熱式)/Hot eye mask/Hot eye patch/※使い捨てはカイロと同じ原理で発熱するもの","健康・リラックス・マッサージ用品"],[294,"ボディケア用品/ボディソープ/ボディシャンプー/ボディクリーム/ボディローション/ボディオイル/body care products/Body soap/Body shampoo/Body cream/Body lotion/Body oil","ボディケア"],[296,"ホルマリン/ホルムアルデヒド/Formalin/Formaldehyde","なし"],[298,"マウスウォッシュ(洗口液、液体歯磨き)/Mouthwash","デンタル・オーラルケア"],[299,"マスカラ/Mascara","化粧品・化粧道具・メイク"],[297,"保冷材/蓄冷材/Refrigerant/Cold pack","冷却グッズ"],[291,"干し草/藁/Hay/Straw/Bhusa","飼料・干し草・餌"],[295,"捕虫器/虫よけ器/害虫駆除器/Insect catcher/Insectivorous organ","虫よけ・殺虫剤・捕虫器"],[360,"望遠鏡/Telescope","カメラ・レンズ"],[292,"補聴器/Hearing aid","その他（電子機器・部品・ライト等）"],[290,"防カビ剤/Anti-mold agent","洗剤・柔軟剤・掃除用品"],[300,"マッチ/Matches","ライター・マッチ"],[301,"マニキュア/ネイルポリッシュ/ポリッシュネイル/ネイルカラー/ネイルラッカー/Manicure/Nail polish/Polish nail/Nail color/Nail lacquer","ネイル・爪"],[302,"マフラー・マフラーカッター(自動車部品)/Muffler/Muffler cutter","自動車部品"],[306,"メイク道具/Toilet set/Makeup","化粧品・化粧道具・メイク"],[303,"万歩計/歩数計/Pedometer","その他（電子機器・部品・ライト等）"],[304,"無線機/Radiotelegraph/Radiotelephone","無線・トランシーバー"],[361,"薪/FireWood","木材"],[307,"眼鏡(眼鏡ケース)/Glasses","雑貨・衣類・装飾品"],[309,"木炭/Charcoal","アウトドア用品"],[308,"木酢液/Pyroligneous acid","園芸・園芸薬剤・植物活性剤"],[343,"モーター/Motor","モーター"],[311,"モデム/Modem","ネットワーク機器"],[312,"モデルガン/Model gun","エアガン・モデルガン・サバゲー"],[313,"モバイルバッテリー/充電器/Battery charger/Portable battery charger /Power bank/","スマートフォン・携帯電話アクセサリー"],[310,"模型/プラモデル/(Plastic)model","フィギア・プラモデル・模型"],[314,"薬用アルコール/Alcohol for medical/Pharmaceutical purpose","薬用アルコール"],[315,"野菜/Vegetables","食品"],[317,"ライフジャケット/救命胴衣/エアバッグ付ジャケット/Life Jacket","ダイビング・シュノーケル・水遊び"],[316,"有機溶剤/Solvent","園芸・園芸薬剤・植物活性剤"],[318,"ラジエーター/Radiator","自動車用品・バイク用品"],[362,"湯たんぽ（電気式、充電式、豆炭）/あんか/Hot water bottle/Bed warmer/Portable warmer","季節・空調家電"],[319,"ラジカセ/Radio-cassette recorder","AV家電（ビジュアル・オーディオ）"],[320,"ラジコン/Radio Control","ドローン・ラジコン機等"],[321,"ランタン/Lantern","アウトドア用品"],[322,"リチウムイオン電池/リチウム金属電池/Lithium ion cell/battery/Lithium metal cell/battery","電池・バッテリー"],[324,"冷却ジェルシート/Cooling gel Sheet","冷却グッズ"],[325,"レギュレータ(自動車部品)/Regulator","自動車部品"],[330,"Wi-Fi（ポケット・ルーター）/Wifi router/Pocket Wi-Fi","電池・バッテリー"],[344,"レコードプレーヤー/Record player","レコードプレイヤー"],[326,"レジン液/紫外線硬化樹脂/Resin liquid","園芸・園芸薬剤・植物活性剤"],[327,"レンズ(カメラ)/ズームレンズ/Lens/Zoom Lens","カメラ・レンズ"],[328,"レントゲン写真(X線)/Radiograph","レントゲン写真"],[329,"ロウソク／キャンドル/Candle","アロマ・お香・キャンドル"],[332,"キッチン用品/Kitchen ｓupplies/Kitchen tools","キッチン・調理家電"],[331,"ワクチン/Vaccine","検査・検体・ワクチン・病原体等"]];
+
+function dangerNorm(s){
+  return String(s || "").toLowerCase().replace(/[\s　]/g, "")
+    .replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+}
+function dangerParts(name){
+  return name.split("/").map(function(p){ return p.trim(); }).filter(Boolean);
+}
+/* 入力に合う候補を、完全一致→前方一致→部分一致の順で返す */
+function dangerCandidates(q){
+  var nq = dangerNorm(q);
+  if (!nq) return [];
+  var exact = [], head = [], part = [];
+  DANGER_ITEMS.forEach(function(it){
+    var parts = dangerParts(it[1]);
+    var hit = 0;
+    parts.forEach(function(p){
+      var np = dangerNorm(p);
+      if (np === nq) hit = Math.max(hit, 3);
+      else if (np.indexOf(nq) === 0) hit = Math.max(hit, 2);
+      else if (np.indexOf(nq) >= 0) hit = Math.max(hit, 1);
+    });
+    if (hit === 3) exact.push(it);
+    else if (hit === 2) head.push(it);
+    else if (hit === 1) part.push(it);
+  });
+  return exact.concat(head, part);
+}
+function dangerDetailUrl(id){
+  return "https://www.post.japanpost.jp/question/dangerous-goods-search/detail.php?detail_id=" +
+    id + "&lang=_ja";
+}
+function dangerSearchUrl(q){
+  return "https://www.post.japanpost.jp/question/dangerous-goods-search/index.php?sel_bload=&sel_sub=&detail_id=&ie=utf8&lang=_ja" +
+    (q ? "&q=" + encodeURIComponent(q) : "");
+}
+
 function buildDangerCheck(){
   var box = el("div", "danger-check");
-  box.appendChild(el("div", "dc-head", "✈ 航空危険物の確認"));
+  box.appendChild(el("div", "dc-head", "✈ 航空危険物簡易検索"));
   var form = el("div", "dc-form");
   var input = el("input", "dc-input");
   input.type = "text";
-  input.placeholder = "品名（例）リチウム電池";
+  input.placeholder = "品名（例）おもちゃ";
   input.autocomplete = "off";
   input.setAttribute("aria-label", "航空危険物を確認する品名");
   var btn = el("button", "dc-btn", "公式で確認 ↗");
   btn.type = "button";
-  btn.title = "日本郵便公式「航空危険物等品名検索」を別タブで開きます";
+  btn.title = "候補があれば日本郵便公式の詳細ページ（判定○△×）を、なければ公式検索を別タブで開きます";
+  var cands = el("div", "dc-cands");
+  var current = [], selIdx = -1;
+
+  function openDetail(it){
+    window.open(dangerDetailUrl(it[0]), "_blank", "noopener");
+  }
   function openOfficial(name){
     var q = String(name == null ? input.value : name).trim();
-    var url = "https://www.post.japanpost.jp/question/dangerous-goods-search/index.php?sel_bload=&sel_sub=&detail_id=&ie=utf8&lang=_ja" +
-      (q ? "&q=" + encodeURIComponent(q) : "");
-    window.open(url, "_blank", "noopener");
+    if (q) {
+      var alias = { "リチウム電池": "リチウムイオン電池", "お酒": "酒" };
+      var list = dangerCandidates(alias[q] || q);
+      var nq = dangerNorm(alias[q] || q);
+      var exact = list.filter(function(it){
+        return dangerParts(it[1]).some(function(p){ return dangerNorm(p) === nq; });
+      });
+      if (exact.length === 1) { openDetail(exact[0]); return; }
+      if (selIdx >= 0 && current[selIdx]) { openDetail(current[selIdx]); return; }
+    }
+    window.open(dangerSearchUrl(q), "_blank", "noopener");
+  }
+  function renderCands(){
+    var q = input.value.trim();
+    cands.innerHTML = ""; current = []; selIdx = -1;
+    if (!q) { cands.className = "dc-cands"; return; }
+    current = dangerCandidates(q).slice(0, 8);
+    cands.className = "dc-cands show";
+    if (!current.length) {
+      cands.appendChild(el("div", "dc-cand-none",
+        "候補がありません。「公式で確認」で公式検索を開きます。"));
+      return;
+    }
+    current.forEach(function(it, i){
+      var b = el("button", "dc-cand");
+      b.type = "button";
+      b.appendChild(document.createTextNode(dangerParts(it[1]).slice(0, 3).join("／")));
+      if (it[2]) b.appendChild(el("span", "dc-cat", it[2]));
+      b.title = "日本郵便公式の詳細ページ（判定○△×）を別タブで開きます";
+      b.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+      b.addEventListener("click", function(){
+        input.value = dangerParts(it[1])[0];
+        renderCands();
+        openDetail(it);
+      });
+      b.addEventListener("mouseenter", function(){ setSel(i); });
+      cands.appendChild(b);
+    });
+  }
+  function setSel(i){
+    selIdx = i;
+    Array.prototype.forEach.call(cands.children, function(c, j){
+      if (c.classList) c.classList.toggle("sel", j === i);
+    });
   }
   btn.addEventListener("click", function(){ openOfficial(); });
+  input.addEventListener("input", renderCands);
+  input.addEventListener("focus", renderCands);
+  input.addEventListener("blur", function(){
+    setTimeout(function(){ cands.className = "dc-cands"; }, 150);
+  });
   input.addEventListener("keydown", function(ev){
-    if (ev.key === "Enter" && !ev.isComposing) {
-      ev.preventDefault(); openOfficial();
+    if (ev.isComposing) return;
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (selIdx >= 0 && current[selIdx]) openDetail(current[selIdx]);
+      else openOfficial();
+    } else if (ev.key === "ArrowDown" && current.length) {
+      ev.preventDefault(); setSel(Math.min(selIdx + 1, current.length - 1));
+    } else if (ev.key === "ArrowUp" && current.length) {
+      ev.preventDefault(); setSel(Math.max(selIdx - 1, 0));
+    } else if (ev.key === "Escape") {
+      cands.className = "dc-cands";
     }
   });
   form.appendChild(input); form.appendChild(btn);
   box.appendChild(form);
+  box.appendChild(cands);
   var chips = el("div", "dc-chips");
   ["リチウム電池", "スプレー缶", "香水", "お酒", "化粧品"].forEach(function(name){
     var chip = el("button", "dc-chip", name);
     chip.type = "button";
-    chip.title = "「" + name + "」を日本郵便公式で確認します";
+    chip.title = "「" + name + "」の判定を日本郵便公式の詳細ページで確認します";
     chip.addEventListener("click", function(){
-      input.value = name; openOfficial(name);
+      input.value = name;
+      renderCands();
+      /* チップは対応する品名の詳細ページへ直接開く（見つからなければ公式検索） */
+      var alias = { "リチウム電池": "リチウムイオン電池", "お酒": "酒" };
+      var list = dangerCandidates(alias[name] || name);
+      var nq = dangerNorm(alias[name] || name);
+      var exact = list.filter(function(it){
+        return dangerParts(it[1]).some(function(p){ return dangerNorm(p) === nq; });
+      });
+      if (exact.length) openDetail(exact[0]);
+      else openOfficial(name);
     });
     chips.appendChild(chip);
   });
   box.appendChild(chips);
   box.appendChild(el("div", "dc-note",
-    "品名を入れて「公式で確認」を押すと、日本郵便公式の検索結果が別タブで開きます（空のままなら検索トップ）。"));
+    "品名を入れると候補が出ます。候補を押すと日本郵便公式の詳細ページ（判定○△×）が別タブで開きます。" +
+    "候補にない品名は「公式で確認」で公式検索を開きます（空のままなら検索トップ）。" +
+    "品名候補は" + DANGER_ITEMS_DATE + "取得で、判定は公式ページの最新表示で確認してください。"));
   return box;
 }
+
+(function initDangerCheck(){
+  var slot = document.getElementById("danger-slot");
+  if (slot && !slot.firstChild) slot.appendChild(buildDangerCheck());
+})();
 
 function buildPrefSelect(){
   var sel = el("select"); sel.className = "in-pref";
@@ -2737,15 +2870,14 @@ function addRow(){
   var zipStatus = el("div", "zip-status");
   zipStatus.setAttribute("aria-live", "polite");
   card.appendChild(zipStatus);
-  /* 下部：左に計算内訳、右下の余白に遅延・引受停止アラートと、
-     その下に航空危険物の確認（航空搭載地域の行だけ表示） */
+  /* 下部：左に計算内訳、右下の余白に遅延・引受停止アラート。
+     航空危険物簡易検索は画面上部に常時1つ（B案） */
   var foot = el("div", "card-foot");
   var breakdown = el("div", "breakdown");
   foot.appendChild(breakdown);
   var side = el("div", "card-side");
   var delayAlert = el("div", "delay-alert");
   side.appendChild(delayAlert);
-  side.appendChild(buildDangerCheck());
   foot.appendChild(side);
   card.appendChild(foot);
   rowsEl.appendChild(card);
