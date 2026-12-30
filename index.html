@@ -566,12 +566,15 @@
   .delay-alert .da-when{font-weight:800;color:var(--accent);font-size:15px}
   .delay-alert .da-src{margin-top:5px;font-size:12px;opacity:.85}
   .delay-alert .da-src a{color:inherit;font-weight:700}
-  /* 右下：お知らせ枠。航空危険物簡易検索は画面上部（差出地の横）に常時1つ（B案） */
+  /* 右下：お知らせ枠。航空危険物簡易検索は画面上部（差出地の横）に1つ（B案）、
+     ゆうパックタブのときだけ表示する */
   .card-side{display:none;flex:0 1 430px;min-width:270px;margin-left:auto;
     flex-direction:column;gap:7px}
   .card-side:has(.delay-alert.show){display:flex}
   .card-side .delay-alert{flex:none;min-width:0;margin:0;width:100%}
   #danger-slot{flex:1 1 430px;min-width:280px}
+  body.mode-mail #danger-slot,body.mode-cash #danger-slot,body.mode-other #danger-slot,
+  body.mode-seed #danger-slot,body.mode-combo #danger-slot{display:none}
   .danger-check{background:var(--air-bg);border:1.5px solid var(--checking-line);
     border-radius:11px;padding:9px 12px;color:var(--air-ink);font-size:13.5px;line-height:1.5}
   .danger-check .dc-head{flex:none;align-self:center;font-size:15px;font-weight:800;white-space:nowrap}
@@ -584,6 +587,11 @@
     border:1.5px solid var(--air-ink);background:var(--air-ink);color:var(--card);
     font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap}
   .danger-check .dc-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .danger-check .dc-btn-faq{flex:none;min-height:40px;padding:6px 14px;border-radius:10px;
+    border:1.5px solid #c0392b;background:#c0392b;color:#fff;
+    font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .danger-check .dc-btn-faq:hover{background:#a93226;border-color:#a93226}
+  .danger-check .dc-btn-faq:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .danger-check .dc-cands{display:none;margin-top:7px;border:1.5px solid var(--checking-line);
     border-radius:10px;overflow:hidden;background:var(--card)}
   .danger-check .dc-cands.show{display:block}
@@ -2574,6 +2582,15 @@ function buildDangerCheck(){
   var btn = el("button", "dc-btn", "公式で確認 ↗");
   btn.type = "button";
   btn.title = "候補があれば日本郵便公式の詳細ページ（判定○△×）を、なければ公式検索を別タブで開きます";
+  /* 社員専用AI FAQへのボタン。アドレスは次回出社時に聞いてここへ入れる */
+  var AI_FAQ_URL = "";
+  var faqBtn = el("button", "dc-btn-faq", "AI FAQで確認");
+  faqBtn.type = "button";
+  faqBtn.title = "社員専用のAI FAQで確認します（アドレス未設定）";
+  faqBtn.addEventListener("click", function(){
+    if (AI_FAQ_URL) window.open(AI_FAQ_URL, "_blank", "noopener");
+    else alert("AI FAQのアドレスはまだ設定されていません。");
+  });
   var cands = el("div", "dc-cands");
   var current = [], selIdx = -1;
 
@@ -2647,7 +2664,7 @@ function buildDangerCheck(){
       cands.className = "dc-cands";
     }
   });
-  form.appendChild(input); form.appendChild(btn);
+  form.appendChild(input); form.appendChild(btn); form.appendChild(faqBtn);
   box.appendChild(form);
   box.appendChild(cands);
   return box;
@@ -2839,7 +2856,7 @@ function addRow(){
   zipStatus.setAttribute("aria-live", "polite");
   card.appendChild(zipStatus);
   /* 下部：左に計算内訳、右下の余白に遅延・引受停止アラート。
-     航空危険物簡易検索は画面上部に常時1つ（B案） */
+     航空危険物簡易検索は画面上部に1つ（B案、ゆうパックタブだけ表示） */
   var foot = el("div", "card-foot");
   var breakdown = el("div", "breakdown");
   foot.appendChild(breakdown);
