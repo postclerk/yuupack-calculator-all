@@ -147,6 +147,7 @@
   body.mode-third #delay-status{display:none !important}
   .days-line{margin-top:7px;font-size:15px;font-weight:800;color:var(--accent);line-height:1.5}
   .days-line:empty{display:none}
+  .days-line + .delay-alert{margin-left:0;max-width:560px}
   /* 切手の組み合わせ画面は紫色 */
   body.mode-combo{--accent:#6a3fb5;--accent-ink:#ffffff}
   @media (prefers-color-scheme: dark){
@@ -2289,11 +2290,14 @@ function delayMatchIsPossible(entry, cityText, zipDigits){
     .replace(/および/g, "").replace(/[、・]/g, "").replace(/全国/g, "");
   return !!muniPart && muniPart !== "全域" && muniPart !== "の一部";
 }
-function delayEntryMatches(entry, pref, cityText, zipDigits){
+function delayEntryMatches(entry, pref, cityText, zipDigits, mailOnly){
   if (!delayOriginApplies(entry)) return false;
-  /* ゆうパック計算表なので、ゆうパック／全商品が対象の行だけ知らせる */
   var product = entry.product || "";
-  if (product && product.indexOf("ゆうパック") === -1 &&
+  if (mailOnly) {
+    /* 現金書留・速達書留・第３種・第４種は郵便物が対象の行を知らせる
+       （ゆうパックだけが対象の行は除く。対象不明の行は表示する） */
+    if (product && !/郵便|書留|速達|レターパック|ゆうメール|全ての商品|全商品/.test(product)) return false;
+  } else if (product && product.indexOf("ゆうパック") === -1 &&
       product.indexOf("全ての商品") === -1 && product.indexOf("全商品") === -1) return false;
   if (entry.sec === 2) {
     var regionText = (entry.origin || "") + (entry.region || "");
@@ -2327,7 +2331,7 @@ function delayRegionLabel(entry){
   }
   return label;
 }
-function renderDelayAlert(card, pref, cityText, zipDigits){
+function renderDelayAlert(card, pref, cityText, zipDigits, mailOnly){
   var box = card.querySelector(".delay-alert");
   if (!box) return;
   box.innerHTML = "";
@@ -2364,7 +2368,7 @@ function renderDelayAlert(card, pref, cityText, zipDigits){
     return;
   }
   var hits = delayEntries.filter(function(e){
-    return delayEntryMatches(e, pref, cityText, zipDigits);
+    return delayEntryMatches(e, pref, cityText, zipDigits, mailOnly);
   });
   if (!hits.length) {
     mutedBox("遅延情報：該当なし（" +
@@ -3086,12 +3090,12 @@ function addMailRow(){
 /* ===== 現金書留・速達書留・第３種・第４種のお届け日表示 =====
    日数検索タブと同じ公式データ（ensureMailDays）を使い、あて先郵便番号から
    お届け予定日を表示する。参照ルール:
+   - 速達が付くときは、書留等より速達の日数を最優先で「速達」欄
    - 書留系（簡易書留・一般書留・配達証明・現金書留）が付くときは「書留」欄
    - 特定記録は「書留」欄の日数だが、土・日・祝日（配達休止日）は配達なし
      なので次の配達日へ繰り下げ、「○月○日（曜日）」で表示する
    - 普通郵便のみの定形は「手紙・はがき（普通郵便）」欄
-   - 定形外・第３種・第４種は「大型郵便物」欄
-   - 普通便＋速達は「速達」欄 */
+   - 定形外・第３種・第４種は「大型郵便物」欄 */
 function addDestZipField(card, field){
   var zip = el("input"); zip.className = "in-dest-zip";
   zip.type = "text"; zip.inputMode = "numeric";
@@ -3109,15 +3113,19 @@ function addDestZipField(card, field){
 }
 function daysRefForCard(card){
   var mode = card.dataset.mode;
+  /* 速達が付くときは、書留等より速達の日数を最優先で表示する */
+  var expressSel = { cash: ".in-cash-express", other: ".in-other-express",
+                     third: ".in-third-express", seed: ".in-seed-express" }[mode];
+  var expressEl = expressSel ? card.querySelector(expressSel) : null;
+  if (expressEl && expressEl.value === "yes") {
+    return { key: "express", business: false, label: "速達" };
+  }
   if (mode === "cash") return { key: "registered", business: false, label: "書留" };
   if (mode === "other") {
     var type = card.querySelector(".in-other-type").value;
     if (type === "tokutei") return { key: "registered", business: true, label: "特定記録" };
     if (type === "kan" || type === "ippan" || type === "haitatsu") {
       return { key: "registered", business: false, label: "書留" };
-    }
-    if (card.querySelector(".in-other-express").value === "yes") {
-      return { key: "express", business: false, label: "速達" };
     }
     return card.querySelector(".in-other-kind").value === "teikei"
       ? { key: "letter", business: true, label: "普通郵便（定形）" }
@@ -3129,18 +3137,73 @@ function daysRefForCard(card){
     if (rec === "kan" || rec === "ippan") {
       return { key: "registered", business: false, label: "書留" };
     }
-    var ex = card.querySelector(mode === "third" ? ".in-third-express" : ".in-seed-express");
-    if (ex && ex.value === "yes") return { key: "express", business: false, label: "速達" };
     return { key: "large", business: true,
              label: mode === "third" ? "大型郵便物（第３種）" : "大型郵便物（第４種）" };
   }
   return null;
+}
+/* あて先郵便番号から遅延情報も表示する。住所（都道府県・市区町村）は
+   ゆうパック／日数検索と同じ郵便番号APIで取得し、判定は既存の
+   renderDelayAlert（公式「郵便物等のお届け遅延情報等一覧」PDF取得済み
+   データ＋差出地の判定込み）を使う。郵便物が対象の行だけ知らせる。 */
+function updateCardDelay(card, zipDigits){
+  var box = card.querySelector(".delay-alert");
+  if (!box) return;
+  if (zipDigits.length !== 7) { renderDelayAlert(card, "", "", ""); return; }
+  startDelayCheck();
+  var addr = card._destAddr;
+  if (!addr || addr.digits !== zipDigits) {
+    addr = card._destAddr = { digits: zipDigits, status: "checking", pref: "", city: "" };
+    var stillCurrent = function(){
+      var z = card.querySelector(".in-dest-zip");
+      return z && z.value.replace(/[^0-9]/g, "") === zipDigits &&
+        card._destAddr === addr;
+    };
+    var done = function(pref, city){
+      if (!stillCurrent()) return;
+      addr.status = pref ? "ok" : "failed";
+      addr.pref = pref || ""; addr.city = city || "";
+      recalc(card);
+    };
+    var fallback = function(){
+      if (!stillCurrent()) return;
+      fetch("https://zipcloud.ibsnet.co.jp/api/search?zipcode=" + zipDigits)
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          var a = data && data.results && data.results[0];
+          done(a ? a.address1 : "", a ? (a.address2 || "") : "");
+        })
+        .catch(function(){ done("", ""); });
+    };
+    if (!window.fetch) { done("", ""); }
+    else {
+      fetch("https://postcode.teraren.com/postcodes/" + zipDigits + ".json")
+        .then(function(r){ if (!r.ok) { fallback(); return null; } return r.json(); })
+        .then(function(data){
+          if (!data) return;
+          if (data.prefecture && data.city) done(data.prefecture, data.city);
+          else fallback();
+        })
+        .catch(function(){ fallback(); });
+    }
+  }
+  if (addr.status === "ok") {
+    renderDelayAlert(card, addr.pref, addr.city, zipDigits, true);
+  } else {
+    box.innerHTML = "";
+    box.className = "delay-alert show muted";
+    box.removeAttribute("role");
+    box.appendChild(el("div", null, addr.status === "checking"
+      ? "遅延情報：あて先住所を確認中…"
+      : "遅延情報：あて先住所を取得できませんでした（郵便番号を確認してください）"));
+  }
 }
 function updateCardDays(card){
   var line = card.querySelector(".days-line");
   if (!line) return;
   var zipEl = card.querySelector(".in-dest-zip");
   var zipDigits = zipEl ? zipEl.value.replace(/[^0-9]/g, "") : "";
+  updateCardDelay(card, zipDigits);
   var ref = daysRefForCard(card);
   if (!ref) { line.textContent = ""; return; }
   if (zipDigits.length !== 7) {
@@ -3263,6 +3326,7 @@ function addCashRow(){
 
   card.appendChild(fields);
   card.appendChild(el("div", "days-line"));
+  card.appendChild(el("div", "delay-alert"));
   var errorEl = el("div", "cash-error");
   errorEl.setAttribute("aria-live", "polite");
   card.appendChild(errorEl);
@@ -3496,6 +3560,7 @@ function addOtherRow(){
 
   card.appendChild(fields);
   card.appendChild(el("div", "days-line"));
+  card.appendChild(el("div", "delay-alert"));
   var errorEl = el("div", "other-error");
   errorEl.setAttribute("aria-live", "polite");
   card.appendChild(errorEl);
@@ -3786,6 +3851,7 @@ function addSeedRow(){
 
   card.appendChild(fields);
   card.appendChild(el("div", "days-line"));
+  card.appendChild(el("div", "delay-alert"));
   var errorEl = el("div", "seed-error");
   errorEl.setAttribute("aria-live", "polite");
   card.appendChild(errorEl);
@@ -3998,6 +4064,7 @@ function addThirdRow(){
   addCountField(card, field);
   card.appendChild(fields);
   card.appendChild(el("div", "days-line"));
+  card.appendChild(el("div", "delay-alert"));
   var errorEl = el("div", "third-error");
   errorEl.setAttribute("aria-live", "polite");
   card.appendChild(errorEl);
