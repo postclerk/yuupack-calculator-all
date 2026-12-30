@@ -566,9 +566,36 @@
   .delay-alert .da-when{font-weight:800;color:var(--accent);font-size:15px}
   .delay-alert .da-src{margin-top:5px;font-size:12px;opacity:.85}
   .delay-alert .da-src a{color:inherit;font-weight:700}
+  /* 右下：お知らせ枠と、その下の航空危険物確認（航空搭載の行だけ） */
+  .card-side{display:none;flex:0 1 430px;min-width:270px;margin-left:auto;
+    flex-direction:column;gap:7px}
+  .row-card.is-air .card-side,
+  .card-side:has(.delay-alert.show){display:flex}
+  .card-side .delay-alert{flex:none;min-width:0;margin:0;width:100%}
+  .danger-check{display:none;background:var(--air-bg);border:1.5px solid var(--checking-line);
+    border-radius:11px;padding:9px 12px;color:var(--air-ink);font-size:13.5px;line-height:1.5}
+  .row-card.is-air .danger-check{display:block}
+  .danger-check .dc-head{font-size:15px;font-weight:800;margin-bottom:6px}
+  .danger-check .dc-form{display:flex;gap:7px}
+  .danger-check .dc-input{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 11px;
+    font-size:16px;background:var(--field);color:var(--ink);
+    border:1.5px solid var(--field-line);border-radius:10px}
+  .danger-check .dc-input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .danger-check .dc-btn{flex:none;min-height:40px;padding:6px 14px;border-radius:10px;
+    border:1.5px solid var(--air-ink);background:var(--air-ink);color:var(--card);
+    font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .danger-check .dc-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .danger-check .dc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .danger-check .dc-chip{min-height:32px;padding:3px 11px;border-radius:999px;
+    border:1.5px solid var(--checking-line);background:var(--card);color:var(--air-ink);
+    font-size:13px;font-weight:700;cursor:pointer}
+  .danger-check .dc-chip:hover{border-color:var(--air-ink)}
+  .danger-check .dc-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .danger-check .dc-note{margin-top:6px;font-size:12px;opacity:.85}
   @media (max-width:760px){
     .card-foot{flex-direction:column;align-items:stretch}
     .delay-alert{flex:none;min-width:0;margin-left:0;width:100%}
+    .card-side{flex:none;min-width:0;margin-left:0;width:100%}
   }
 
   #totalbar{
@@ -2486,6 +2513,50 @@ function el(tag, cls, text){
 }
 function yen(n){ return "¥" + n.toLocaleString("ja-JP"); }
 
+/* 航空搭載地域の行だけ、お知らせ枠の下に出す航空危険物の確認。
+   公式ページは埋め込み表示できないため、品名を渡して別タブで開く */
+function buildDangerCheck(){
+  var box = el("div", "danger-check");
+  box.appendChild(el("div", "dc-head", "✈ 航空危険物の確認"));
+  var form = el("div", "dc-form");
+  var input = el("input", "dc-input");
+  input.type = "text";
+  input.placeholder = "品名（例）リチウム電池";
+  input.autocomplete = "off";
+  input.setAttribute("aria-label", "航空危険物を確認する品名");
+  var btn = el("button", "dc-btn", "公式で確認 ↗");
+  btn.type = "button";
+  btn.title = "日本郵便公式「航空危険物等品名検索」を別タブで開きます";
+  function openOfficial(name){
+    var q = String(name == null ? input.value : name).trim();
+    var url = "https://www.post.japanpost.jp/question/dangerous-goods-search/index.php?sel_bload=&sel_sub=&detail_id=&ie=utf8&lang=_ja" +
+      (q ? "&q=" + encodeURIComponent(q) : "");
+    window.open(url, "_blank", "noopener");
+  }
+  btn.addEventListener("click", function(){ openOfficial(); });
+  input.addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && !ev.isComposing) {
+      ev.preventDefault(); openOfficial();
+    }
+  });
+  form.appendChild(input); form.appendChild(btn);
+  box.appendChild(form);
+  var chips = el("div", "dc-chips");
+  ["リチウム電池", "スプレー缶", "香水", "お酒", "化粧品"].forEach(function(name){
+    var chip = el("button", "dc-chip", name);
+    chip.type = "button";
+    chip.title = "「" + name + "」を日本郵便公式で確認します";
+    chip.addEventListener("click", function(){
+      input.value = name; openOfficial(name);
+    });
+    chips.appendChild(chip);
+  });
+  box.appendChild(chips);
+  box.appendChild(el("div", "dc-note",
+    "品名を入れて「公式で確認」を押すと、日本郵便公式の検索結果が別タブで開きます（空のままなら検索トップ）。"));
+  return box;
+}
+
 function buildPrefSelect(){
   var sel = el("select"); sel.className = "in-pref";
   var o = el("option", null, "選択してください"); o.value = ""; sel.appendChild(o);
@@ -2666,12 +2737,16 @@ function addRow(){
   var zipStatus = el("div", "zip-status");
   zipStatus.setAttribute("aria-live", "polite");
   card.appendChild(zipStatus);
-  /* 下部：左に計算内訳、右下の余白に遅延・引受停止アラート */
+  /* 下部：左に計算内訳、右下の余白に遅延・引受停止アラートと、
+     その下に航空危険物の確認（航空搭載地域の行だけ表示） */
   var foot = el("div", "card-foot");
   var breakdown = el("div", "breakdown");
   foot.appendChild(breakdown);
+  var side = el("div", "card-side");
   var delayAlert = el("div", "delay-alert");
-  foot.appendChild(delayAlert);
+  side.appendChild(delayAlert);
+  side.appendChild(buildDangerCheck());
+  foot.appendChild(side);
   card.appendChild(foot);
   rowsEl.appendChild(card);
 
