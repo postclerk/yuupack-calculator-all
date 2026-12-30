@@ -3178,7 +3178,7 @@ function addOtherRow(){
   var askedWeight = "";
   function askKikaku(){
     var w = Number(String(weight.value).replace(/[^0-9.]/g, ""));
-    if (!w || w <= 100) return;
+    if (!w || w <= 50) return;
     if (askedWeight === String(w)) return;
     askedWeight = String(w);
     var ov = el("div", "kikaku-popup");
