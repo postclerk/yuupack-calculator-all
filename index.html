@@ -675,6 +675,11 @@
     .fields.seed-fields .f-count{grid-column:span 3}
     .row-card,.mail-card{overflow-x:hidden}
   }
+.kikaku-popup{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999}
+.kikaku-box{background:#fff;color:#222;border-radius:14px;padding:22px 24px;max-width:92vw;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:17px}
+.kikaku-btns{display:flex;gap:10px;margin-top:16px;justify-content:center;flex-wrap:wrap}
+.kikaku-btns button{padding:12px 18px;border-radius:10px;border:1.5px solid #0e7c86;background:#0e7c86;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.kikaku-btns button[data-k="kigai"]{background:#fff;color:#0e7c86}
 </style>
 </head>
 <body>
@@ -701,7 +706,7 @@
     <nav class="mode-switch" aria-label="画面の切り替え">
       <button type="button" id="mode-yu" class="active" aria-pressed="true">ゆうパック</button>
       <button type="button" id="mode-cash" aria-pressed="false">現金書留</button>
-      <button type="button" id="mode-other" aria-pressed="false">その他書留</button>
+      <button type="button" id="mode-other" aria-pressed="false">速達・書留</button>
       <button type="button" id="mode-seed" aria-pressed="false">第４種郵便</button>
       <button type="button" id="mode-combo" aria-pressed="false">切手の組み合わせ</button>
       <button type="button" id="mode-mail" aria-pressed="false">日数検索</button>
@@ -3082,7 +3087,7 @@ function addOtherRow(){
   var head = el("div", "row-head");
   head.appendChild(el("span", "row-no", "No." + otherRowSeq));
   var result = el("div", "row-result");
-  var price = el("span", "price empty", "種類を選んでください");
+  var price = el("span", "price empty", "重さ未入力");
   var priceWrap = el("span", "price-wrap");
   var stamps = el("span", "stamps");
   priceWrap.appendChild(price); priceWrap.appendChild(stamps);
@@ -3118,12 +3123,11 @@ function addOtherRow(){
     return sel;
   }
   var type = selectOf("in-other-type", "種類", [
-    ["", "選択してください"],
+    ["futsuu", "普通便（書留料なし）"],
     ["kan", "簡易書留（＋350円）"],
     ["tokutei", "特定記録（＋210円）"],
     ["ippan", "一般書留（＋480円〜）"],
-    ["haitatsu", "配達証明（一般書留＋350円）"],
-    ["futsuu", "普通便（書留料なし）"]
+    ["haitatsu", "配達証明（一般書留＋350円）"]
   ]);
 
   var amount = el("input"); amount.className = "in-other-amount";
@@ -3140,7 +3144,7 @@ function addOtherRow(){
 
   var weight = el("input"); weight.className = "in-other-weight";
   weight.type = "text"; weight.inputMode = "numeric";
-  weight.placeholder = "例）50"; weight.value = "50";
+  weight.placeholder = "例）175（直接入力OK）"; weight.value = "";
   weight.autocomplete = "off";
   field("f-other-weight", "重さ（g）", weight);
   enhanceWeightCombo(weight, ["25","50","75","100","150","200","250",
@@ -3171,7 +3175,26 @@ function addOtherRow(){
     var n = parseCashAmount(amount.value);
     if (n) amount.value = n.toLocaleString("ja-JP");
   });
+  var askedWeight = "";
+  function askKikaku(){
+    var w = Number(String(weight.value).replace(/[^0-9.]/g, ""));
+    if (!w || w <= 100) return;
+    if (askedWeight === String(w)) return;
+    askedWeight = String(w);
+    var ov = el("div", "kikaku-popup");
+    ov.innerHTML = '<div class="kikaku-box"><p><b>' + w + 'g</b> ですね。規格内ですか、規格外ですか？</p><div class="kikaku-btns"><button type="button" data-k="kikinai">定形外・規格内</button><button type="button" data-k="kigai">定形外・規格外</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        kind.value = b.dataset.k;
+        ov.remove();
+        recalc(card);
+      });
+    });
+  }
   weight.addEventListener("input", function(){ recalc(card); });
+  weight.addEventListener("change", askKikaku);
+  weight.addEventListener("blur", askKikaku);
   [type, kind].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
   });
@@ -3788,7 +3811,7 @@ function updateOriginTitle(){
   } else if (currentMode === "cash") {
     title.appendChild(document.createTextNode("現金書留料金計算"));
   } else if (currentMode === "other") {
-    title.appendChild(document.createTextNode("その他書留料金計算"));
+    title.appendChild(document.createTextNode("速達・書留料金計算"));
   } else if (currentMode === "seed") {
     title.appendChild(document.createTextNode("第４種郵便（種子等）料金計算"));
   } else if (currentMode === "combo") {
@@ -3799,7 +3822,7 @@ function updateOriginTitle(){
   }
   document.title = currentMode === "mail" ? "日数検索"
     : currentMode === "cash" ? "現金書留料金計算"
-    : currentMode === "other" ? "その他書留料金計算"
+    : currentMode === "other" ? "速達・書留料金計算"
     : currentMode === "seed" ? "第４種郵便（種子等）料金計算"
     : currentMode === "combo" ? "切手の組み合わせ"
     : "ゆうパック料金計算表（全国版）";
@@ -4857,7 +4880,7 @@ function updateTotal(){
   }
   cap.textContent = currentMode === "cash"
     ? "合計（現金書留）"
-    : currentMode === "other" ? "合計（その他書留）"
+    : currentMode === "other" ? "合計（速達・書留）"
     : currentMode === "seed" ? "合計（第４種郵便・種子等）"
     : "合計（持込割引適用後）";
   sumEl.style.display = "";
