@@ -574,9 +574,9 @@
   #danger-slot{flex:1 1 430px;min-width:280px}
   .danger-check{background:var(--air-bg);border:1.5px solid var(--checking-line);
     border-radius:11px;padding:9px 12px;color:var(--air-ink);font-size:13.5px;line-height:1.5}
-  .danger-check .dc-head{font-size:15px;font-weight:800;margin-bottom:6px}
-  .danger-check .dc-form{display:flex;gap:7px}
-  .danger-check .dc-input{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 11px;
+  .danger-check .dc-head{flex:none;align-self:center;font-size:15px;font-weight:800;white-space:nowrap}
+  .danger-check .dc-form{display:flex;flex-wrap:wrap;gap:7px}
+  .danger-check .dc-input{flex:1 1 150px;min-width:0;min-height:40px;padding:6px 11px;
     font-size:16px;background:var(--field);color:var(--ink);
     border:1.5px solid var(--field-line);border-radius:10px}
   .danger-check .dc-input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -590,7 +590,6 @@
     font-size:13px;font-weight:700;cursor:pointer}
   .danger-check .dc-chip:hover{border-color:var(--air-ink)}
   .danger-check .dc-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .danger-check .dc-note{margin-top:6px;font-size:12px;opacity:.85}
   .danger-check .dc-cands{display:none;margin-top:7px;border:1.5px solid var(--checking-line);
     border-radius:10px;overflow:hidden;background:var(--card)}
   .danger-check .dc-cands.show{display:block}
@@ -2571,8 +2570,8 @@ function dangerSearchUrl(q){
 
 function buildDangerCheck(){
   var box = el("div", "danger-check");
-  box.appendChild(el("div", "dc-head", "✈ 航空危険物簡易検索"));
   var form = el("div", "dc-form");
+  form.appendChild(el("div", "dc-head", "✈ 航空危険物簡易検索"));
   var input = el("input", "dc-input");
   input.type = "text";
   input.placeholder = "品名（例）おもちゃ";
@@ -2678,10 +2677,6 @@ function buildDangerCheck(){
     chips.appendChild(chip);
   });
   box.appendChild(chips);
-  box.appendChild(el("div", "dc-note",
-    "品名を入れると候補が出ます。候補を押すと日本郵便公式の詳細ページ（判定○△×）が別タブで開きます。" +
-    "候補にない品名は「公式で確認」で公式検索を開きます（空のままなら検索トップ）。" +
-    "品名候補は" + DANGER_ITEMS_DATE + "取得で、判定は公式ページの最新表示で確認してください。"));
   return box;
 }
 
