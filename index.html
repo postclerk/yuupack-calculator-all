@@ -302,14 +302,14 @@
   }
   .cash-card .cash-error.show,.other-card .other-error.show,
   .seed-card .seed-error.show,.third-card .third-error.show{display:block}
-  /* 第４種郵便（種子等）画面：重さ・記録/書留・損害要償額・速達・本人限定 */
+  /* 第４種郵便（種子等）画面：重さ・記録/書留・損害要償額・速達・配達日指定 */
   .fields.seed-fields{
     grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1.1fr)
-      minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.45fr) minmax(0,.6fr);
+      minmax(0,.75fr) minmax(0,1.05fr) minmax(0,1.45fr) minmax(0,.6fr);
   }
   .fields.third-fields{
     grid-template-columns:minmax(0,1.4fr) minmax(0,.75fr) minmax(0,1.15fr)
-      minmax(0,1.05fr) minmax(0,.75fr) minmax(0,.9fr) minmax(0,1.45fr) minmax(0,.5fr);
+      minmax(0,1.05fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,1.45fr) minmax(0,.5fr);
   }
   @media (max-width:760px){
     .fields.seed-fields{grid-template-columns:repeat(12,minmax(0,1fr))}
@@ -317,7 +317,7 @@
     .fields.seed-fields .f-seed-record{grid-column:span 7}
     .fields.seed-fields .f-seed-amount{grid-column:span 12}
     .fields.seed-fields .f-seed-express{grid-column:span 4}
-    .fields.seed-fields .f-seed-id{grid-column:span 4}
+    .fields.seed-fields .f-seed-date{grid-column:span 4}
     .fields.seed-fields .f-dest-zip{grid-column:span 8}
     .fields.seed-fields .f-count{grid-column:span 4}
   }
@@ -328,7 +328,7 @@
     .fields.third-fields .f-third-record{grid-column:span 7}
     .fields.third-fields .f-third-amount{grid-column:span 12}
     .fields.third-fields .f-third-express{grid-column:span 4}
-    .fields.third-fields .f-third-id{grid-column:span 4}
+    .fields.third-fields .f-third-date{grid-column:span 4}
     .fields.third-fields .f-dest-zip{grid-column:span 8}
     .fields.third-fields .f-count{grid-column:span 4}
   }
@@ -734,15 +734,15 @@
     .fields.seed-fields .f-seed-record{grid-column:span 5}
     .fields.seed-fields .f-seed-amount{grid-column:span 4}
     .fields.seed-fields .f-seed-express{grid-column:span 2}
-    .fields.seed-fields .f-seed-id{grid-column:span 3}
+    .fields.seed-fields .f-seed-date{grid-column:span 3}
     .fields.seed-fields .f-dest-zip{grid-column:span 4}
     .fields.seed-fields .f-count{grid-column:span 3}
     .fields.third-fields .f-third-kind{grid-column:span 6}
     .fields.third-fields .f-third-weight{grid-column:span 2}
     .fields.third-fields .f-third-record{grid-column:span 4}
-    .fields.third-fields .f-third-amount{grid-column:span 3}
+    .fields.third-fields .f-third-amount{grid-column:span 2}
     .fields.third-fields .f-third-express{grid-column:span 2}
-    .fields.third-fields .f-third-id{grid-column:span 2}
+    .fields.third-fields .f-third-date{grid-column:span 3}
     .fields.third-fields .f-dest-zip{grid-column:span 3}
     .fields.third-fields .f-count{grid-column:span 2}
     .row-card,.mail-card{overflow-x:hidden}
@@ -3123,8 +3123,8 @@ function addMailRow(){
      なので次の配達日へ繰り下げ、「○月○日（曜日）」で表示する
    - 普通郵便のみの定形は「手紙・はがき（普通郵便）」欄
    - 定形外・第３種・第４種は「大型郵便物」欄
-   - 配達日指定を選んだとき（現金書留・速達書留）は日数の代わりに
-     「配達日に指定した日付に配達されます」と表示する */
+   - 配達日指定を選んだとき（現金書留・速達書留・第３種・第４種）は
+     日数の代わりに「配達日に指定した日付に配達されます」と表示する */
 function addDestZipField(card, field){
   var zip = el("input"); zip.className = "in-dest-zip";
   zip.type = "text"; zip.inputMode = "numeric";
@@ -3234,8 +3234,9 @@ function updateCardDays(card){
   var zipDigits = zipEl ? zipEl.value.replace(/[^0-9]/g, "") : "";
   updateCardDelay(card, zipDigits);
   /* 配達日指定を選んだら、日数の代わりに指定日に配達される旨を表示する
-     （配達日指定欄があるのは現金書留・速達書留。外すと通常表示に戻る） */
-  var dateSel = { cash: ".in-cash-date", other: ".in-other-date" }[card.dataset.mode];
+     （現金書留・速達書留・第３種・第４種。外すと通常表示に戻る） */
+  var dateSel = { cash: ".in-cash-date", other: ".in-other-date",
+                  third: ".in-third-date", seed: ".in-seed-date" }[card.dataset.mode];
   var dateEl = dateSel ? card.querySelector(dateSel) : null;
   if (dateEl && dateEl.value !== "no") {
     line.textContent = "配達日に指定した日付に配達されます";
@@ -3809,9 +3810,8 @@ function recalcOther(card){
    400gを超える分は100gごとに52円加算（上限1kg）。
    速達は250gまで300円・1kgまで400円、特定記録は210円、
    簡易書留は350円、一般書留は損害要償額10万円まで480円・
-   10万円を超える分は5万円ごとに23円加算（上限500万円）、
-   本人限定受取は270円（一般書留としたものに限る）。
-   配達日指定は植物種子等郵便物には付けられないため入れない。 */
+   10万円を超える分は5万円ごとに23円加算（上限500万円）。
+   配達日指定は平日42円・土日祝270円（速達とは併用できない）。 */
 var SEED_TIERS = [[50,73],[75,110],[100,130],[150,170],[200,210],
                   [300,240],[400,290],[500,342],[600,394],[700,446],
                   [800,498],[900,550],[1000,602]];
@@ -3882,8 +3882,10 @@ function addSeedRow(){
   var express = selectOf("in-seed-express", "速達", [
     ["no", "なし"], ["yes", "あり"]
   ]);
-  var idOpt = selectOf("in-seed-id", "本人限定受取", [
-    ["no", "なし"], ["yes", "あり（＋270円）"]
+  var dateOpt = selectOf("in-seed-date", "配達日指定", [
+    ["no", "なし"],
+    ["weekday", "平日指定（＋42円）"],
+    ["holiday", "土日祝指定（＋270円）"]
   ]);
   addDestZipField(card, field);
   addCountField(card, field);
@@ -3906,8 +3908,15 @@ function addSeedRow(){
     var n = parseCashAmount(amount.value);
     if (n) amount.value = n.toLocaleString("ja-JP");
   });
-  [record, express, idOpt].forEach(function(c){
-    c.addEventListener("change", function(){ recalc(card); });
+  record.addEventListener("change", function(){ recalc(card); });
+  /* 速達と配達日指定は併用できない。片方を選んだらもう片方を戻す。 */
+  express.addEventListener("change", function(){
+    if (express.value === "yes") dateOpt.value = "no";
+    recalc(card);
+  });
+  dateOpt.addEventListener("change", function(){
+    if (dateOpt.value !== "no") express.value = "no";
+    recalc(card);
   });
   return card;
 }
@@ -3921,7 +3930,13 @@ function recalcSeed(card){
   var recordKey = card.querySelector(".in-seed-record").value;
   var amount = parseCashAmount(card.querySelector(".in-seed-amount").value);
   var express = card.querySelector(".in-seed-express").value === "yes";
-  var idOpt = card.querySelector(".in-seed-id").value === "yes";
+  var dateOpt = card.querySelector(".in-seed-date").value;
+  /* 併用不可の二重加算防止（念のため） */
+  if (express && dateOpt !== "no") {
+    card.querySelector(".in-seed-date").value = "no";
+    dateOpt = "no";
+    updateCardDays(card);
+  }
 
   var priceEl = card.querySelector(".price");
   var stampsEl = card.querySelector(".stamps");
@@ -3942,10 +3957,6 @@ function recalcSeed(card){
   if (!weight || weight <= 0) { fail(""); return; }
   if (weight > 1000) {
     fail("第４種郵便（種子等）は1kgまでです。1kgを超える分は分けるか、定形外郵便物・ゆうパック等で送ってください。");
-    return;
-  }
-  if (idOpt && recordKey !== "ippan") {
-    fail("本人限定受取は、一般書留とした郵便物にだけ付けられます。記録・書留で「一般書留」を選んでください。");
     return;
   }
   if (recordKey === "ippan" && amount > 5000000) {
@@ -3969,8 +3980,8 @@ function recalcSeed(card){
     recordFee = 480 + overUnits * 23;
     recordLabel = "書留料（一般書留）";
   }
-  var idFee = idOpt ? 270 : 0;
-  var total = base + expressFee + recordFee + idFee;
+  var dateFee = dateOpt === "weekday" ? 42 : dateOpt === "holiday" ? 270 : 0;
+  var total = base + expressFee + recordFee + dateFee;
 
   priceEl.className = "price";
   priceEl.textContent = yen(total);
@@ -3994,13 +4005,14 @@ function recalcSeed(card){
         : ""));
   }
   if (expressFee) parts.push("速達料 " + yen(expressFee));
-  if (idFee) parts.push("本人限定受取料 " + yen(idFee));
+  if (dateFee) parts.push("配達日指定料 " + yen(dateFee));
   bd.appendChild(document.createTextNode("料金内訳：" + parts.join("　＋　")));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode("郵便料金　＝　"));
   bd.appendChild(el("b", null, yen(total)));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode(
+    "速達と配達日指定は併用できません。" +
     "対象は植物種子・苗・苗木・茎・根（栽植用）など。開封（中身が確認できる形）で差し出し、" +
     "表面に「第四種郵便物」と表示してください。大きさは長辺60cm以内・3辺合計90cm以内、重さは1kg以内です。　"));
   var a = el("a", null, "日本郵便公式「料金表」↗");
@@ -4022,8 +4034,9 @@ function recalcSeed(card){
    - 心身障がい者団体の定期刊行物（毎月3回以上発行する新聞紙）:
      50gまで8円、50gごとに＋3円
    - 心身障がい者団体の定期刊行物（上記以外）: 50gまで15円、50gごとに＋5円
-   いずれも1kgまで。速達・特定記録・簡易書留・一般書留・本人限定受取は
-   第４種と同じ加算。お届け日は大型郵便物の日数を参照する。 */
+   いずれも1kgまで。速達・特定記録・簡易書留・一般書留・配達日指定は
+   第４種と同じ加算（配達日指定は平日42円・土日祝270円、速達とは
+   併用できない）。お届け日は大型郵便物の日数を参照する。 */
 var THIRD_KINDS = {
   standard: { label: "下記以外の第三種郵便物", base: 63, step: 8 },
   newspaper: { label: "毎月3回以上発行する新聞紙1部等", base: 42, step: 6 },
@@ -4096,8 +4109,10 @@ function addThirdRow(){
   var express = selectOf("in-third-express", "速達", [
     ["no", "なし"], ["yes", "あり"]
   ]);
-  var idOpt = selectOf("in-third-id", "本人限定受取", [
-    ["no", "なし"], ["yes", "あり（＋270円）"]
+  var dateOpt = selectOf("in-third-date", "配達日指定", [
+    ["no", "なし"],
+    ["weekday", "平日指定（＋42円）"],
+    ["holiday", "土日祝指定（＋270円）"]
   ]);
   addDestZipField(card, field);
   addCountField(card, field);
@@ -4118,8 +4133,17 @@ function addThirdRow(){
     var n = parseCashAmount(amount.value);
     if (n) amount.value = n.toLocaleString("ja-JP");
   });
-  [kind, record, express, idOpt].forEach(function(c){
+  [kind, record].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
+  });
+  /* 速達と配達日指定は併用できない。片方を選んだらもう片方を戻す。 */
+  express.addEventListener("change", function(){
+    if (express.value === "yes") dateOpt.value = "no";
+    recalc(card);
+  });
+  dateOpt.addEventListener("change", function(){
+    if (dateOpt.value !== "no") express.value = "no";
+    recalc(card);
   });
   return card;
 }
@@ -4135,7 +4159,13 @@ function recalcThird(card){
   var recordKey = card.querySelector(".in-third-record").value;
   var amount = parseCashAmount(card.querySelector(".in-third-amount").value);
   var express = card.querySelector(".in-third-express").value === "yes";
-  var idOpt = card.querySelector(".in-third-id").value === "yes";
+  var dateOpt = card.querySelector(".in-third-date").value;
+  /* 併用不可の二重加算防止（念のため） */
+  if (express && dateOpt !== "no") {
+    card.querySelector(".in-third-date").value = "no";
+    dateOpt = "no";
+    updateCardDays(card);
+  }
   var priceEl = card.querySelector(".price");
   var stampsEl = card.querySelector(".stamps");
   var bd = card.querySelector(".breakdown");
@@ -4155,10 +4185,6 @@ function recalcThird(card){
     fail("第３種郵便物は1kgまでです。1kgを超える分は分けるか、定形外郵便物等で送ってください。");
     return;
   }
-  if (idOpt && recordKey !== "ippan") {
-    fail("本人限定受取は、一般書留とした郵便物にだけ付けられます。記録・書留で「一般書留」を選んでください。");
-    return;
-  }
   if (recordKey === "ippan" && amount > 5000000) {
     fail("一般書留の損害要償額は500万円までです。");
     return;
@@ -4175,8 +4201,8 @@ function recalcThird(card){
     recordFee = 480 + overUnits * 23;
     recordLabel = "書留料（一般書留）";
   }
-  var idFee = idOpt ? 270 : 0;
-  var total = base + expressFee + recordFee + idFee;
+  var dateFee = dateOpt === "weekday" ? 42 : dateOpt === "holiday" ? 270 : 0;
+  var total = base + expressFee + recordFee + dateFee;
   priceEl.className = "price";
   priceEl.textContent = yen(total);
   renderStamps(stampsEl, total);
@@ -4193,13 +4219,14 @@ function recalcThird(card){
         : ""));
   }
   if (expressFee) parts.push("速達料 " + yen(expressFee));
-  if (idFee) parts.push("本人限定受取料 " + yen(idFee));
+  if (dateFee) parts.push("配達日指定料 " + yen(dateFee));
   bd.appendChild(document.createTextNode("料金内訳：" + parts.join("　＋　")));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode("郵便料金　＝　"));
   bd.appendChild(el("b", null, yen(total)));
   bd.appendChild(document.createElement("br"));
   bd.appendChild(document.createTextNode(
+    "速達と配達日指定は併用できません。" +
     "対象は日本郵便の承認を受けた定期刊行物です。開封（中身が確認できる形）で差し出し、" +
     "表面に「第三種郵便物」と表示してください。重さは1kg以内です。　"));
   var a = el("a", null, "日本郵便公式「料金計算（第三種郵便物）」↗");
