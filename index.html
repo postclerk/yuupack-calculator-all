@@ -3189,12 +3189,21 @@ function addOtherRow(){
         kind.value = b.dataset.k;
         ov.remove();
         recalc(card);
+        express.focus();
       });
     });
   }
   weight.addEventListener("input", function(){ recalc(card); });
   weight.addEventListener("change", askKikaku);
   weight.addEventListener("blur", askKikaku);
+  weight.addEventListener("keydown", function(ev){
+    if (ev.key === "Tab" && !ev.shiftKey) {
+      var w = Number(String(weight.value).replace(/[^0-9.]/g, ""));
+      if (w > 50 && askedWeight !== String(w)) return; /* ポップアップを出す */
+      ev.preventDefault();
+      express.focus();
+    }
+  });
   [type, kind].forEach(function(c){
     c.addEventListener("change", function(){ recalc(card); });
   });
