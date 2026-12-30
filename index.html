@@ -3122,7 +3122,9 @@ function addMailRow(){
    - 特定記録は「書留」欄の日数だが、土・日・祝日（配達休止日）は配達なし
      なので次の配達日へ繰り下げ、「○月○日（曜日）」で表示する
    - 普通郵便のみの定形は「手紙・はがき（普通郵便）」欄
-   - 定形外・第３種・第４種は「大型郵便物」欄 */
+   - 定形外・第３種・第４種は「大型郵便物」欄
+   - 配達日指定を選んだとき（現金書留・速達書留）は日数の代わりに
+     「配達日に指定した日付に配達されます」と表示する */
 function addDestZipField(card, field){
   var zip = el("input"); zip.className = "in-dest-zip";
   zip.type = "text"; zip.inputMode = "numeric";
@@ -3231,6 +3233,14 @@ function updateCardDays(card){
   var zipEl = card.querySelector(".in-dest-zip");
   var zipDigits = zipEl ? zipEl.value.replace(/[^0-9]/g, "") : "";
   updateCardDelay(card, zipDigits);
+  /* 配達日指定を選んだら、日数の代わりに指定日に配達される旨を表示する
+     （配達日指定欄があるのは現金書留・速達書留。外すと通常表示に戻る） */
+  var dateSel = { cash: ".in-cash-date", other: ".in-other-date" }[card.dataset.mode];
+  var dateEl = dateSel ? card.querySelector(dateSel) : null;
+  if (dateEl && dateEl.value !== "no") {
+    line.textContent = "配達日に指定した日付に配達されます";
+    return;
+  }
   var ref = daysRefForCard(card);
   if (!ref) { line.textContent = ""; return; }
   if (zipDigits.length !== 7) {
@@ -3407,6 +3417,7 @@ function recalcCash(card){
   if (express && dateOpt !== "no") {
     card.querySelector(".in-cash-date").value = "no";
     dateOpt = "no";
+    updateCardDays(card);
   }
   var envelopeOpt = card.querySelector(".in-cash-envelope").value === "yes";
 
@@ -3665,6 +3676,7 @@ function recalcOther(card){
   if (express && dateOpt !== "no") {
     card.querySelector(".in-other-date").value = "no";
     dateOpt = "no";
+    updateCardDays(card);
   }
 
   var priceEl = card.querySelector(".price");
