@@ -734,6 +734,10 @@
   .field input:focus,.field select:focus,input:focus,select:focus{outline:2px solid #111 !important;outline-offset:1px}
 
   :root{color-scheme:light}
+
+  /* 角丸を全体で統一。入力枠は常時表示 */
+  input,select,button{border-radius:12px !important}
+  .field input,.field select,input[type=text],input[type=number],input[type=tel],select{border:1px solid #ddd !important;background:#fff !important}
 </style>
 </head>
 <body>
@@ -4067,10 +4071,7 @@ function addThirdRow(){
     return sel;
   }
   var kind = selectOf("in-third-kind", "区分", [
-    ["standard", "下記以外の第三種郵便物（50gまで63円）"],
-    ["newspaper", "毎月3回以上発行する新聞紙1部等（50gまで42円）"],
-    ["disabilityNews", "心身障がい者団体・新聞紙（50gまで8円）"],
-    ["disabilityOther", "心身障がい者団体・上記以外（50gまで15円）"]
+    ["standard", "下記以外の第三種郵便物（50gまで63円）"]
   ]);
   var weight = el("input"); weight.className = "in-third-weight";
   weight.type = "text"; weight.inputMode = "numeric";
