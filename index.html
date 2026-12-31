@@ -753,9 +753,10 @@
 .kikaku-btns button{padding:12px 18px;border-radius:10px;border:1.5px solid #2471a3;background:#2471a3;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
 .kikaku-btns button[data-k="kigai"]{background:#fff;color:#2471a3}
 
-  /* A案: 白+グレー+黒+赤/青。下線入力 */
-  .field input,.field select,input[type=text],input[type=number],input[type=tel],select{border:none !important;border-bottom:1px solid var(--line) !important;border-radius:0 !important;background:transparent !important}
-  .field input:focus,.field select:focus,input:focus,select:focus{outline:none;border-bottom:2px solid #111 !important}
+  /* B案: グレーの面+白い入力欄、ボタンは赤/青 */
+  body{background:#ececec !important}
+  .field input,.field select,input[type=text],input[type=number],input[type=tel],select{border:none !important;border-radius:10px !important;background:#fff !important}
+  .field input:focus,.field select:focus,input:focus,select:focus{outline:2px solid #111 !important;outline-offset:1px}
 </style>
 </head>
 <body>
