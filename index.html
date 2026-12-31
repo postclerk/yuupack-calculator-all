@@ -158,6 +158,7 @@
     white-space:nowrap;
   }
   .mode-switch button.active{background:var(--accent);color:var(--accent-ink)}
+  .mode-switch .tabnum{display:inline-block;margin-right:5px;padding:0 4px;border:1px solid currentColor;border-radius:4px;font-size:10px;font-weight:800;line-height:1.5;vertical-align:1px;opacity:.65}
   .mode-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media (max-width:760px){
     .mode-switch button{padding:8px 9px;font-size:12.5px;min-height:40px}
@@ -4604,6 +4605,51 @@ document.getElementById("mode-other").addEventListener("click", function(){ setM
 document.getElementById("mode-third").addEventListener("click", function(){ setMode("third"); });
 document.getElementById("mode-seed").addEventListener("click", function(){ setMode("seed"); });
 document.getElementById("mode-combo").addEventListener("click", function(){ setMode("combo"); });
+
+/* タブ移動ショートカット（2027-01-01 C案）:
+   Alt＋数字（1〜8）で直接そのタブへ、Ctrl＋←→で隣のタブへ（端では回る）。
+   表示中のタブ順で数えるので、レジ内蔵版の郵便追跡（8番目）にも効く。
+   入力欄にフォーカスがあるときも効く。 */
+function modeTabButtons(){
+  return Array.prototype.slice.call(
+    document.querySelectorAll(".mode-switch button"));
+}
+function numberModeTabs(){
+  modeTabButtons().forEach(function(b, i){
+    var old = b.querySelector(".tabnum");
+    if (old) old.remove();
+    var n = document.createElement("span");
+    n.className = "tabnum";
+    n.setAttribute("aria-hidden", "true");
+    n.textContent = String(i + 1);
+    b.insertBefore(n, b.firstChild);
+    b.title = "Alt+" + (i + 1) + " でも切り替えられます（Ctrl+←→で隣のタブへ）";
+  });
+}
+numberModeTabs();
+document.addEventListener("keydown", function(e){
+  if (e.isComposing || e.repeat) return;
+  var gate = document.getElementById("gate");
+  if (gate && gate.style.display !== "none" &&
+      getComputedStyle(gate).display !== "none") return;
+  var btns = modeTabButtons();
+  if (!btns.length) return;
+  var target = null;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+      /^Digit[1-8]$/.test(e.code || "")) {
+    target = btns[Number(e.code.slice(5)) - 1] || null;
+  } else if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey &&
+             (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    var cur = btns.findIndex(function(b){ return b.classList.contains("active"); });
+    if (cur < 0) cur = 0;
+    var d = e.key === "ArrowRight" ? 1 : -1;
+    target = btns[(cur + d + btns.length) % btns.length];
+  }
+  if (!target) return;
+  e.preventDefault();
+  e.stopPropagation();
+  target.click();
+}, true);
 
 
 function renumber(container){
